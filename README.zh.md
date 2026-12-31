@@ -12,7 +12,7 @@
 - **源码版本管理** – 支持 `latest`（最新稳定版 `vX.Y.Z`）、`nightly`（最新日期标签 `YYYY-MM-DD`）、`experimental`（当前 `main` 分支）以及任意指定标签。
 - **区分 Flavor** – 稳定版/每夜版使用 CBN 的 `stable` flavor，`experimental` 使用 `experimental` flavor，与上游 CI 保持一致。
 - **自动配置** – 自动写入 `local.properties`（NDK 版本和 SDK 实际提供的 compileSdk；Termux SDK 只有 35/36 平台，而上游 CBN 默认 33）。
-- **可选 NDK** – `--ndk r28b`（默认，自建 aarch64 clang 19，适配 CBN 的 C++23 代码）、`r30`（lzhiyong 当前构建，clang 21，完整构建大约快 15%）或 `r29`（上游已删除资源，需自备压缩包）。
+- **可选 NDK** – `--ndk r28b`（默认，自建 aarch64 clang 19，适配 CBN 的 C++23 代码）、`r30`（lzhiyong 当前构建，clang 21，完整构建大约快 15%）、`r29`（clang 21，改从镜像下载）或 `r27`（上游 CBN 固定的 27.2，需自备 aarch64 压缩包）。
 - **Termux 上的着色器编译** – CBN 的 Android 构建需要用 `shadercross` 把 HLSL 编译为 SPIR-V。Termux 没有 `shadercross` 包（且其 DXC 仅提供 x86_64 二进制），因此构建器提供一个基于 `glslang` 的 `shadercross` 兼容包装脚本（`setup` 会安装 `glslang`）。如果你有真正的 `shadercross`，可用 `CBN_SHADERCROSS` 指定。
 - **不污染工作区的翻译编译** – 构建器自行用 `msgfmt` 把 `lang/po/*.po` 编译到 `lang/mo`，并传 `-Plocalize=false`，避免 Gradle 运行 `update_pot.sh`（需要 `xgettext` 且会改动受版本控制的文件）。上游仓库的 `lang/po` 里只有占位文件（发行版翻译通过 `just pull-po` 从 Transifex 拉取），所以直接克隆后默认只构建英文版；把 `.po` 文件放进 `lang/po` 即会自动编译。
 - **默认产出可安装 APK** – 没有 `android/keystore.properties` 时，使用 CBN 上游 CI 给 PR 产物用的公开调试密钥（`android/app/pr-debug.keystore`）临时签名。
@@ -84,9 +84,10 @@ bash -c "$(curl -fsSL .../install.sh)" setup --yes
   help                       显示帮助
 
 选项：
-  --ndk r28b|r29|r30         选择 NDK：r28b（默认，自建 aarch64 clang 19）、
-                             r30（lzhiyong 当前构建，clang 21，仅 Android 可用）
-                             或 r29（上游已删除，需自备压缩包）
+  --ndk r27|r28b|r29|r30     选择 NDK：r28b（默认，自建 aarch64 clang 19）、
+                             r27（上游 CBN 的 27.2，需自备压缩包）、
+                             r29（clang 21，从镜像下载）或 r30（lzhiyong
+                             当前构建，clang 21，仅 Android 可用）
 
 标签：
   latest                     最新稳定版（vX.Y.Z），默认
@@ -200,8 +201,11 @@ BUILD_VARIANT=debug NOTIFY=false ./cbn.sh build
 # 使用 lzhiyong 的 r30（clang 21，仅 Android 可用）
 ./cbn.sh all --yes latest --ndk r30
 
-# r29 已被上游删除，指向自己的副本
-CBN_NDK_TARBALL=~/android-ndk-r29-aarch64.tar.xz ./cbn.sh all --yes latest --ndk r29
+# 用与上游 CI 一致的 NDK 27.2（自备 aarch64 压缩包）
+CBN_NDK_TARBALL=~/android-ndk-r27-aarch64.tar.xz ./cbn.sh all --yes latest --ndk r27
+
+# r29（镜像下载）；如自备副本可覆盖 URL
+./cbn.sh all --yes latest --ndk r29
 
 # 使用真正的 shadercross 替代 glslang 包装脚本
 CBN_SHADERCROSS=~/bin/shadercross ./cbn.sh all --yes latest
@@ -303,6 +307,19 @@ ccache 会自动安装并在构建时默认启用（CBN 的 Gradle 构建会从 
 2. 默认缓存位于 `~/.ccache`。用 `ccache -s` 查看统计，用 `ccache -C` 清空。
 3. 正常执行构建命令即可（如 `./cbn.sh all --yes latest`）。
 
+## 上游 CI 与 Termux 工具链的差异
+
+Cataclysm-BN 的 GitHub Actions 工作流固定使用一套桌面工具链，Termux 无法原样提供。构建器在 Termux 软件包允许的范围内尽量贴近上游：
+
+| 组件 | 上游 CBN CI | 本构建器在 Termux 上 | 差异原因 |
+|---|---|---|---|
+| NDK | `27.2.12479018` | `28.1.13356709`（r28b，clang 19） | 没有现成的 aarch64 宿主 NDK r27。r28b 是最接近的自建 NDK，同样支持 C++23。想用与上游完全相同的版本，可自备 aarch64 r27 压缩包：`CBN_NDK_TARBALL=... ./cbn.sh all --yes latest --ndk r27`（或用 `CBN_NDK_URL` 指向镜像）。 |
+| CMake | `3.22.1` | Termux 的 `cmake`（要求 >= 3.22） | CBN 的 `jni/CMakeLists.txt` 只要求 CMake >= 3.22。`setup` 会把 Termux 的 `cmake`/`ninja` 软链接到 `$ANDROID_HOME/cmake/3.22.1/bin`——AGP 寻找默认 3.22.1 的位置。 |
+| Android Build-Tools | `30.0.3` | SDK 自带的 `37.0.0` | Termux SDK 压缩包只带 build-tools 37.0.0。`build` 会临时注入 `buildToolsVersion`，并用 SDK 自带的 aarch64 `aapt2` 覆盖 `-Pandroid.aapt2FromMavenOverride`，避免 AGP 去下载 x86_64 的 build-tools 30.0.3。 |
+| Android Platform / compileSdk | `33` | 已安装平台中 >=33 的最低版本（当前 SDK 为 35） | Termux SDK 只带 35/36 平台。AGP 7.4.2 会警告只测试到 33，但可以正常构建。如果你自己装了 platform 33，`config` 会自动选用。 |
+| JDK | Adoptium 11 | Termux `openjdk-17` | Termux 打包的是 JDK 17；AGP 7.4.2 与 Gradle 7.5 都支持 JDK 17。 |
+| ABI | `arm64-v8a` | `arm64-v8a` | 与上游一致。 |
+
 ## 工作原理
 
 1. **引导** – `install.sh` 按需安装 git；若 `~/cbn-termux-builder` 已是本仓库的克隆则直接复用（不拉取），否则浅克隆，然后 exec 进入 `./scripts/cbn.sh`。
@@ -310,7 +327,8 @@ ccache 会自动安装并在构建时默认启用（CBN 的 Gradle 构建会从 
 
    - **r28b（默认）**：下载并校验 `dwvwvvwvwb/android-ndk-aarch64`（aarch64 宿主 r28b），解包到 `$ANDROID_HOME/ndk/28.1.13356709`；
    - **r30**：下载并校验 `lzhiyong/termux-ndk` 的 `android-ndk-r30-aarch64.tar.xz`，解包到 `$ANDROID_HOME/ndk/30.0.16248370`（clang 21）。其宿主工具**动态链接 bionic**，解释器写死为 `/system/bin/linker64`，只能在 Android/Termux 上运行，proot 或普通 aarch64 Linux 无法执行；
-   - **r29**：上游在 2026-12-09 发布 r30 时复用了 `android-ndk` 标签并删除旧资源，原 URL 已 404。已有安装不受影响；新安装需用 `CBN_NDK_TARBALL=/path/to.tar.xz` 或 `CBN_NDK_URL=<mirror>` 自行提供 `android-ndk-r29-aarch64.tar.xz`。
+   - **r29**：lzhiyong 在发布 r30 时删除了该资源，现在 URL 指向 `dwvwvvwvwb/android-ndk-aarch64` 镜像（同一归档、同一 SHA256）；需要时仍可用 `CBN_NDK_TARBALL`/`CBN_NDK_URL` 覆盖。
+   - **r27**：上游 CBN CI 固定的 `27.2.12479018`。没有现成的 aarch64 宿主构建，需用 `CBN_NDK_TARBALL=/path/to.tar.xz` 或 `CBN_NDK_URL=<mirror>` 提供。
 
    通过 `override_ndkVersion` 让 Gradle 找到 NDK（不用已废弃的 `ndk.dir`）；并创建 SDK `cmake/3.22.1` 的 cmake/ninja 软链接（CBN 的 JNI CMakeLists 要求 >= 3.22）。
 3. **配置（config）** – 先探测 `git ls-remote git@github.com:cataclysmbn/Cataclysm-BN.git`，可用则通过 SSH 浅克隆，否则 HTTPS；检出解析后的标签（`experimental` 则检出 `main`）。需要时从 `pass` 读取 `GITHUB_TOKEN`。写入 `android/local.properties`：`sdk.dir`、`override_ndkVersion`、`override_compileSdkVersion`、`j`。解析后的标签记录在 `~/.config/cbn-termux-builder/last_tag`，供构建和修补步骤使用。
@@ -322,9 +340,9 @@ ccache 会自动安装并在构建时默认启用（CBN 的 Gradle 构建会从 
 
 脚本会自动修复软链接。若仍存在，删除 `$ANDROID_HOME/ndk/28.1.13356709` 后重新运行 `./cbn.sh setup`。
 
-**`--ndk r29` 提示 "no download URL"**
+**`--ndk r27` 提示 "no download URL"**
 
-上游删除了 r29 资源。三种方案：用 `CBN_NDK_TARBALL=/path/to.tar.xz` 提供原始 `android-ndk-r29-aarch64.tar.xz`；用 `CBN_NDK_URL` 指向镜像（保留 `CBN_NDK_SHA256`，原始校验值为 `02e10e4ddfe8deaeb0bd0cf29d04c981ed5bc8a5d6b560ebb9e7661f472d684b`）；或改用 `--ndk r30`（同为 clang 21，仅 Android）或默认 r28b。
+上游 CI 使用的 NDK 27.2 没有 aarch64 宿主构建，`r27` 只能配自己的压缩包：`CBN_NDK_TARBALL=/path/to/android-ndk-r27-aarch64.tar.xz`（可加 `CBN_NDK_SHA256=<校验值>`）或 `CBN_NDK_URL=<mirror>`。否则请用默认 `r28b`，或 `r29`/`r30`（clang 21）。
 
 **r30 报 `CXX5304` 与 "Found corrupted package.xml"**
 

@@ -203,14 +203,17 @@ ANDROID_HOME="${ANDROID_HOME:-$HOME/android-sdk}"
 #
 #   r28b (default) - self-built aarch64 NDK (clang 19). Works well with
 #                    Cataclysm-BN's C++23 sources and is the default here.
+#   r27            - the exact NDK upstream CBN's workflows pin (27.2.12479018).
+#                    No aarch64-host build is published anywhere we know of, so
+#                    supply one with CBN_NDK_TARBALL=/path/to.tar.xz or
+#                    CBN_NDK_URL=<mirror>.
 #   r30            - lzhiyong's current aarch64 NDK (clang 21), the only build
 #                    still published upstream. Builds noticeably faster on some
 #                    heavy TUs. Its host tools link dynamically against bionic
 #                    (/system/bin/linker64), so they run on Android/Termux only.
-#   r29            - lzhiyong's previous aarch64 NDK (clang 21). Upstream
-#                    deleted the asset when r30 shipped, so there is no default
-#                    URL: supply it with CBN_NDK_TARBALL=/path/to.tar.xz or
-#                    CBN_NDK_URL=<mirror>.
+#   r29            - lzhiyong's previous aarch64 NDK (clang 21). lzhiyong
+#                    deleted the asset when r30 shipped; a mirror is available
+#                    from dwvwvvwvwb/android-ndk-aarch64.
 #
 # Any choice can be overridden with CBN_NDK_TARBALL (local archive),
 # CBN_NDK_URL (mirror) and CBN_NDK_SHA256 (empty string disables the check).
@@ -254,13 +257,22 @@ set_ndk() {
             CBN_NDK="r29"
             NDK_VERSION="29.0.14206865"
             NDK_PKG_DIRNAME="android-ndk-r29"
-            # Upstream deleted this asset when it published r30; the old URL
-            # only 404s. Set CBN_NDK_TARBALL or CBN_NDK_URL to provide it.
-            NDK_URL=""
+            # lzhiyong deleted this asset when r30 shipped; this is the
+            # unofficial mirror releasing the identical archive (same sha256).
+            NDK_URL="https://github.com/dwvwvvwvwb/android-ndk-aarch64/releases/download/r29-aarch64-archive/android-ndk-r29-aarch64.tar.xz"
             NDK_SHA256="02e10e4ddfe8deaeb0bd0cf29d04c981ed5bc8a5d6b560ebb9e7661f472d684b"
             ;;
+        r27|27|27.2|upstream)
+            CBN_NDK="r27"
+            NDK_VERSION="27.2.12479018"
+            NDK_PKG_DIRNAME="android-ndk-r27"
+            # This is what Cataclysm-BN's CI pins, but no aarch64-host build is
+            # published; supply it with CBN_NDK_TARBALL or CBN_NDK_URL.
+            NDK_URL=""
+            NDK_SHA256=""
+            ;;
         *)
-            log_error "Unknown NDK choice: %s (valid: r28b, r29, r30)" "$1"
+            log_error "Unknown NDK choice: %s (valid: r27, r28b, r29, r30)" "$1"
             return 1
             ;;
     esac

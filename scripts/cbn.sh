@@ -17,11 +17,11 @@ Commands:
   help                       Show this help.
 
 Options:
-  --ndk r28b|r29|r30         NDK choice. r28b (default) is the self-built
-                             aarch64 NDK (clang 19); r30 is the current
-                             lzhiyong build (clang 21, Android-only); r29 was
-                             deleted upstream, so it needs CBN_NDK_TARBALL or
-                             CBN_NDK_URL.
+  --ndk r27|r28b|r29|r30     NDK choice. r28b (default) is the self-built
+                             aarch64 NDK (clang 19); r27 matches upstream CBN
+                             CI (27.2) and needs CBN_NDK_TARBALL or URL; r29
+                             is available from a mirror; r30 is the lzhiyong
+                             current build (clang 21, Android-only).
 
 Tags:
   latest                     Latest stable release (vX.Y.Z), default.
@@ -75,7 +75,7 @@ while [ $# -gt 0 ]; do
                 export CBN_NDK="$2"
                 shift 2
             else
-                log_error "Missing value for --ndk (expected: r28b, r29, r30)"
+                log_error "Missing value for --ndk (expected: r27, r28b, r29, r30)"
                 exit 1
             fi
             ;;
