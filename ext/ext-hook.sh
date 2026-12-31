@@ -1,6 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/bash
 # Post-build hook for MacroDroid integration.
-# Invoked by scripts/cdda-build.sh only when EXT_HOOK=true.
+# Invoked by scripts/cbn-build.sh only when EXT_HOOK=true.
 #   start               clear the previous result (delete event = build started)
 #   success <apk_path>  copy APK to ~/storage/downloads and report its path
 #   failure             report FAILURE
@@ -8,10 +8,10 @@ set -u
 
 HOOK_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SCRIPT_DIR="$HOOK_DIR/../scripts"
-source "$SCRIPT_DIR/cdda-common.sh"
+source "$SCRIPT_DIR/cbn-common.sh"
 
 SIGNAL_DIR="$HOME/storage/downloads"
-SIGNAL="$SIGNAL_DIR/cdda_build_result.txt"
+SIGNAL="$SIGNAL_DIR/cbn_build_result.txt"
 
 write_signal() {
     printf '%s\n' "$1" > "${SIGNAL}.tmp" && mv -f "${SIGNAL}.tmp" "$SIGNAL"

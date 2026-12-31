@@ -2,9 +2,9 @@
 set -e
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-source "$SCRIPT_DIR/cdda-common.sh"
+source "$SCRIPT_DIR/cbn-common.sh"
 
-WORK_DIR="${WORK_DIR:-$HOME/Cataclysm-DDA}"
+WORK_DIR="${WORK_DIR:-$HOME/Cataclysm-BN}"
 
 YES_MODE=false
 TAG=""
@@ -18,12 +18,34 @@ done
 
 [ -z "$TAG" ] && TAG="latest"
 
-if [ "$TAG" = "latest" ]; then
+# Resolve tag aliases:
+#   latest       -> newest stable release tag (vX.Y.Z) from GitHub Releases
+#   nightly      -> newest dated nightly tag (YYYY-MM-DD)
+#   experimental -> current main branch; built as the experimental flavor
+# Any other value is used as a literal git tag.
+CLONE_REF="$TAG"
+
+if [ "$TAG" = "nightly" ]; then
+    log_step "Fetching latest nightly tag..."
+    command -v git &>/dev/null || { log_error "git is required"; exit 1; }
+    nightly_tags="$(git ls-remote --tags --refs "https://github.com/${CBN_BASE_REPO}.git" 2>/dev/null \
+        | sed 's#.*refs/tags/##' | grep -E '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' | sort || true)"
+    TAG="$(printf '%s\n' "$nightly_tags" | tail -n1)"
+    if [ -z "$TAG" ]; then
+        log_error "Failed to resolve the latest nightly tag"
+        exit 1
+    fi
+    CLONE_REF="$TAG"
+    log_info "Latest nightly tag: %s" "$TAG"
+elif [ "$TAG" = "experimental" ]; then
+    CLONE_REF="main"
+    log_info "Building the experimental flavor from branch %s" "$CLONE_REF"
+elif [ "$TAG" = "latest" ]; then
     log_step "Fetching latest release tag..."
     command -v curl &>/dev/null || { log_error "curl is required"; exit 1; }
     command -v jq &>/dev/null || { log_error "jq is required"; exit 1; }
 
-    API_URL="https://api.github.com/repos/CleverRaven/Cataclysm-DDA/releases?per_page=1"
+    API_URL="https://api.github.com/repos/${CBN_BASE_REPO}/releases/latest"
 
     resolve_github_token
 
@@ -74,12 +96,13 @@ if [ "$TAG" = "latest" ]; then
 
     case "$http_code" in
         200)
-            latest_tag=$(printf '%s' "$body" | jq -r '.[0].tag_name // empty')
+            latest_tag=$(printf '%s' "$body" | jq -r '.tag_name // empty')
             if [ -z "$latest_tag" ]; then
                 log_error "Failed to parse latest tag; API response: %s" "$body"
                 exit 1
             fi
             TAG="$latest_tag"
+            CLONE_REF="$TAG"
             log_info "Latest tag: %s" "$TAG"
             ;;
         401)
@@ -130,27 +153,36 @@ fi
 
 # Clone or update repository
 if [ ! -d "$WORK_DIR" ]; then
-    log_info "Cloning tag %s (shallow)..." "$TAG"
-    if github_ssh_usable "CleverRaven/Cataclysm-DDA"; then
+    log_info "Cloning %s (shallow)..." "$CLONE_REF"
+    if github_ssh_usable "$CBN_BASE_REPO"; then
         log_info "GitHub SSH available; cloning over SSH"
         GIT_SSH_COMMAND="ssh -o StrictHostKeyChecking=accept-new -o ConnectTimeout=10" \
-            git clone --depth 1 --branch "$TAG" \
-            "git@github.com:CleverRaven/Cataclysm-DDA.git" "$WORK_DIR"
+            git clone --depth 1 --branch "$CLONE_REF" \
+            "git@github.com:${CBN_BASE_REPO}.git" "$WORK_DIR"
     else
         log_info "GitHub SSH unavailable; cloning over HTTPS"
         log_info "To use SSH next time: ssh-add ~/.ssh/id_ed25519"
-        git clone --depth 1 --branch "$TAG" \
-            "https://github.com/CleverRaven/Cataclysm-DDA.git" "$WORK_DIR"
+        git clone --depth 1 --branch "$CLONE_REF" \
+            "https://github.com/${CBN_BASE_REPO}.git" "$WORK_DIR"
     fi
 else
-    log_info "Updating to tag %s ..." "$TAG"
+    log_info "Updating to %s ..." "$CLONE_REF"
     cd "$WORK_DIR"
+    if [ "$TAG" = "experimental" ]; then
+        # The experimental flavor tracks the main branch, not a tag.
+        if git fetch origin "+refs/heads/main:refs/remotes/origin/main" --depth 1; then
+            git checkout --force -B main origin/main
+        else
+            log_error "Cannot fetch branch main with shallow clone."
+            log_error "Please delete '%s' and re-run, or use a full clone manually." "$WORK_DIR"
+            exit 1
+        fi
     # Try shallow fetch of the tag itself
-    if git fetch origin "+refs/tags/$TAG:refs/tags/$TAG" --depth 1 ; then
-        git checkout "tags/$TAG"
+    elif git fetch origin "+refs/tags/$TAG:refs/tags/$TAG" --depth 1 ; then
+        git checkout --force "tags/$TAG"
     # If that fails, try fetching the commit the tag points to
     elif git fetch origin "+refs/tags/$TAG^{}:refs/tags/$TAG" --depth 1 ; then
-        git checkout "tags/$TAG"
+        git checkout --force "tags/$TAG"
     else
         log_error "Cannot fetch tag %s with shallow clone." "$TAG"
         log_error "Please delete '%s' and re-run, or use a full clone manually." "$WORK_DIR"
@@ -163,21 +195,22 @@ cd "$WORK_DIR/android" || { log_error "android directory missing"; exit 1; }
 log_step "Writing local.properties ..."
 # Do not write ndk.dir: AGP warns that it is deprecated. setup installs the NDK
 # at $ANDROID_HOME/ndk/$NDK_VERSION; Gradle matches it via override_ndkVersion.
+# Cataclysm-BN's build.gradle.kts also expects override_compileSdkVersion in
+# local.properties (it defaults to 33 upstream, which newer SDKs do not ship).
 if [ ! -f "$ANDROID_NDK_HOME/ndk-build" ]; then
     log_warn "NDK not found at %s" "$ANDROID_NDK_HOME"
-    log_warn "Run './cdda.sh setup' first, otherwise Gradle will try to download it"
+    log_warn "Run './cbn.sh setup' first, otherwise Gradle will try to download it"
 fi
-log_info "Using NDK %s (%s)" "$CDDA_NDK" "$NDK_VERSION"
+log_info "Using NDK %s (%s)" "$CBN_NDK" "$NDK_VERSION"
 cat > local.properties <<EOF
 j=$(nproc)
 sdk.dir=$ANDROID_HOME
 override_ndkVersion=$NDK_VERSION
 override_compileSdkVersion=$(find_platform_version)
-override_targetSdkVersion=$(find_platform_version)
 EOF
 
-# Persist the resolved tag so cdda-patch.sh can pick it up
-mkdir -p "$(dirname "$HOME/.config/cdda-termux-builder/last_tag")"
-echo "$TAG" > "$HOME/.config/cdda-termux-builder/last_tag"
+# Persist the resolved tag so cbn-patch.sh can pick it up
+mkdir -p "$(dirname "$HOME/.config/cbn-termux-builder/last_tag")"
+echo "$TAG" > "$HOME/.config/cbn-termux-builder/last_tag"
 
 log_info "Project configuration complete!"

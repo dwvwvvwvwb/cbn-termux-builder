@@ -2,10 +2,10 @@
 set -e
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-source "$SCRIPT_DIR/cdda-common.sh"
+source "$SCRIPT_DIR/cbn-common.sh"
 
 # NDK_SHA256 / NDK_URL / NDK_VERSION / ANDROID_NDK_HOME come from
-# set_ndk() in cdda-common.sh (choice: --ndk r28b|r29|r30, default r28b).
+# set_ndk() in cbn-common.sh (choice: --ndk r28b|r29|r30, default r28b).
 SDK_SHA256="8a23d2a10897ad74e34e10d7d2647ed450fad194d622b8b46e1ebd44557171ad"
 
 YES_MODE=false
@@ -34,11 +34,12 @@ retry_command "pkg update -y" || {
 }
 
 log_step "Installing required packages..."
-# python3 + glslangValidator are needed by the shader step upstream added
-# (preBuild -> compileShaders -> tools/build_shaders.py). On Debian the
-# validator comes from glslang-tools; in Termux the package is glslang, and
-# python ships python3.
-retry_command "pkg install -y" git make clang curl jq xz-utils gettext openjdk-17 coreutils which cmake ninja ccache 7zip zip python glslang || {
+# glslang is needed for Cataclysm-BN's HLSL compute shaders: Gradle normally
+# invokes shadercross, but Termux has no shadercross package (and its bundled
+# DXC is x86_64 only), so scripts/cbn-shadercross.sh wraps glslangValidator
+# to compile HLSL to SPIR-V. python3 is needed by the i18n tooling and by
+# upstream helper scripts.
+retry_command "pkg install -y" git make clang curl jq xz-utils gettext openjdk-17 coreutils which cmake ninja ccache 7zip unzip zip python glslang || {
     log_error "Failed to install required packages"
     exit 1
 }
@@ -103,15 +104,15 @@ else
                 exit 1
             fi
         else
-            log_warn "CDDA_NDK_SHA256 not set, skipping checksum for the local archive"
+            log_warn "CBN_NDK_SHA256 not set, skipping checksum for the local archive"
         fi
     elif [ -z "$NDK_URL" ]; then
-        log_error "NDK %s has no download URL; upstream no longer publishes it" "$CDDA_NDK"
-        log_error "Put the archive in place with CDDA_NDK_TARBALL=/path/to.tar.xz,"
-        log_error "or set CDDA_NDK_URL to a mirror, or drop the unpacked NDK into %s" "$ANDROID_NDK_HOME"
+        log_error "NDK %s has no download URL; upstream no longer publishes it" "$CBN_NDK"
+        log_error "Put the archive in place with CBN_NDK_TARBALL=/path/to.tar.xz,"
+        log_error "or set CBN_NDK_URL to a mirror, or drop the unpacked NDK into %s" "$ANDROID_NDK_HOME"
         exit 1
     else
-        log_info "Downloading NDK %s..." "$CDDA_NDK"
+        log_info "Downloading NDK %s..." "$CBN_NDK"
         NDK_FILE_TEMP=true
         if ! verify_checksum_and_retry "$NDK_FILE" "$NDK_SHA256" "$NDK_URL"; then
             log_error "NDK download or checksum failed"

@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: cdda-termux-builder\n"
+"Project-Id-Version: cbn-termux-builder\n"
 "Language: cat_CN\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -133,25 +133,63 @@ msgstr "Git 凭证助手喵: %s"
 msgid "Done"
 msgstr "完成喵~ ✓"
 
+msgid "Auto-repair: no .cxx directory under %s, nothing to clean"
+msgstr "自动修复喵: %s 下没有 .cxx 目录，无需清理"
+
+msgid "Auto-repair (stage %s/%s): removing %s for a full CMake reconfigure"
+msgstr "自动修复喵~（阶段 %s/%s）：删除 %s 以完整重新执行 CMake 配置"
+
+msgid "Auto-repair (stage %s/%s): removing CMake cache and ninja manifests in %s (object files kept)"
+msgstr "自动修复喵~（阶段 %s/%s）：清理 %s 下的 CMake 缓存和 ninja 清单（保留目标文件）"
+
+msgid "Auto-repair skipped: link error looks like a real missing symbol (CMake state is newer than sources)"
+msgstr "跳过自动修复喵~该链接错误更像是真的缺少符号（CMake 状态比源码更新）"
+
+msgid "Auto-repair triggered (stage %s/%s): %s; rebuilding"
+msgstr "触发自动修复喵~（阶段 %s/%s）：%s，重新构建喵~"
+
+msgid "ninja still references removed source: %s"
+msgstr "ninja 还在引用已经没了的源文件喵: %s"
+
+msgid "Newer source than build.ninja: %s"
+msgstr "比 build.ninja 更新的源文件喵: %s"
+
 msgid "Build failed, retrying %s/%s ..."
 msgstr "构建失败了喵~重试 %s/%s ..."
 
+msgid "Build succeeded after auto-repair (stage %s/%s): stale CMake cache was regenerated"
+msgstr "自动修复后构建成功喵~（阶段 %s/%s）：已重新生成过期的 CMake 缓存"
+
 msgid "Build succeeded!"
 msgstr "构建成功喵~ (๑•̀ㅂ•́)و✧"
+
+msgid "Build interrupted by user (Ctrl+C); not retrying"
+msgstr "用户中断了构建喵~（Ctrl+C），不再重试"
+
+msgid "Build failed: interrupted by user"
+msgstr "构建失败喵~被用户中断了"
+
+msgid "Build failed even after auto-repair (stage %s/%s)"
+msgstr "自动修复后构建仍然失败喵~（阶段 %s/%s） (ToT)"
 
 #. %s = MAX_RETRY
 msgid "Build failed after %s retries"
 msgstr "重试 %s 次后仍然失败喵~ (ToT)"
 
-msgid "msgattrib not found, leaving %s as is"
-msgstr "未找到 msgattrib 喵~保持 %s 不变"
+msgid "msgfmt not found, skipping translations"
+msgstr "找不到 msgfmt 喵~跳过翻译编译喵"
 
-msgid "no lang/po/*.po found, leaving %s as is"
-msgstr "没有找到 lang/po/*.po 喵~保持 %s 不变"
+msgid "Failed to compile translation: %s"
+msgstr "编译翻译失败了喵：%s (´;ω;`)"
 
-# --- cdda-build.sh ---
-msgid "Regenerated src/lang_stats.inc:%s"
-msgstr "已重新生成 src/lang_stats.inc 喵:%s"
+msgid "No .po files in lang/po, building with English only"
+msgstr "lang/po 里一份 .po 都没有喵，那就只做英文版好啦喵~"
+
+msgid "Compiled %s translations into %s/lang/mo"
+msgstr "把 %s 份翻译都编译进 %s/lang/mo 了喵~"
+
+msgid "CBN_SHADERCROSS '%s' is not executable; falling back"
+msgstr "CBN_SHADERCROSS '%s' 不能执行喵~先用默认方式吧"
 
 msgid "Performing clean only..."
 msgstr "仅执行清理喵..."
@@ -170,9 +208,23 @@ msgstr "找不到 java 命令喵~请确保已安装 openjdk 喵~"
 msgid "aapt2 not executable: %s"
 msgstr "aapt2 不可执行喵: %s"
 
-#. %s = build variant (release/debug), %s = log file path
-msgid "Building %s variant, log: %s"
-msgstr "开始构建 %s 版本喵~日志: %s"
+msgid "No shadercross available: install glslang (pkg install glslang) or set CBN_SHADERCROSS"
+msgstr "没有可用的 shadercross 喵：请安装 glslang（pkg install glslang）或设置 CBN_SHADERCROSS 喵"
+
+msgid "Cannot find where to inject buildToolsVersion in %s"
+msgstr "在 %s 里找不到可以塞 buildToolsVersion 的地方喵…"
+
+msgid "Failed to inject buildToolsVersion into %s"
+msgstr "往 %s 里塞 buildToolsVersion 失败喵！"
+
+msgid "Failed to redirect the sqlite download path in %s"
+msgstr "没能把 %s 里的 sqlite 下载路径改掉喵…"
+
+msgid "No keystore.properties found; signing with Cataclysm-BN's PR debug key (development build)"
+msgstr "没找到 keystore.properties 喵，先用 Cataclysm-BN 的 PR 调试密钥签名喵（开发构建）"
+
+msgid "Building %s %s variant, log: %s"
+msgstr "正在构建 %s %s 变体喵，日志：%s"
 
 #. %s is the build log path
 msgid "Build failed, see log: %s"
@@ -185,17 +237,30 @@ msgstr "未找到有效的 APK 文件喵~（大小 >1MB）"
 msgid "Build successful! APK location: %s"
 msgstr "构建成功喵~ APK 位置: %s (๑•̀ㅂ•́)و✧"
 
-#. Android notification title
-msgid "CDDA Build Failed"
-msgstr "CDDA 构建失败喵~ (ToT)"
+msgid "CBN Build Failed (interrupted)"
+msgstr "CBN 构建失败喵（被中断了）"
 
-#. Android notification title
-msgid "CDDA Build Complete"
-msgstr "CDDA 构建完成喵~ ✓"
+msgid "CBN Build Failed (auto-repair attempted)"
+msgstr "CBN 构建失败喵（已经试过自动修复了）"
+
+msgid "CBN Build Failed"
+msgstr "CBN 构建失败喵"
+
+msgid "CBN Build Complete (auto-repaired)"
+msgstr "CBN 构建完成喵（自动修复过）"
+
+msgid "CBN Build Complete"
+msgstr "CBN 构建完成喵"
+
+msgid "Build cancelled by user"
+msgstr "构建已被用户取消喵~"
 
 #. Android notification body when no APK was produced
 msgid "Check logs"
 msgstr "请检查日志喵~"
+
+msgid "APK generated after CMake auto-repair"
+msgstr "CMake 自动修复后已生成 APK 喵~ ✓"
 
 #. Android notification body
 msgid "APK generated"
@@ -310,6 +375,21 @@ msgstr "传输中断了喵~数据不完整"
 msgid "Other network error"
 msgstr "其他网络错误喵~"
 
+msgid "Fetching latest nightly tag..."
+msgstr "正在获取最新的每夜版标签喵..."
+
+msgid "git is required"
+msgstr "需要 git 喵"
+
+msgid "Failed to resolve the latest nightly tag"
+msgstr "解析最新每夜版标签失败了喵"
+
+msgid "Latest nightly tag: %s"
+msgstr "最新每夜版标签：%s 喵"
+
+msgid "Building the experimental flavor from branch %s"
+msgstr "正在从分支 %s 构建 experimental 变体喵"
+
 # --- cdda-config.sh ---
 msgid "Fetching latest release tag..."
 msgstr "获取最新发布标签中喵..."
@@ -386,9 +466,8 @@ msgstr "GitHub 服务端错误喵~（HTTP %s）：可稍后重试"
 msgid "Unexpected status code (HTTP %s): neither an expected HTTP code nor 000"
 msgstr "未知状态码喵~（HTTP %s）：既非预期 HTTP 码也非 000"
 
-#. %s = git tag name
-msgid "Cloning tag %s (shallow)..."
-msgstr "浅克隆标签 %s 中喵..."
+msgid "Cloning %s (shallow)..."
+msgstr "正在浅克隆 %s 喵..."
 
 msgid "GitHub SSH available; cloning over SSH"
 msgstr "GitHub SSH 可用喵~使用 SSH 克隆"
@@ -399,17 +478,19 @@ msgstr "GitHub SSH 不可用喵~使用 HTTPS 克隆"
 msgid "To use SSH next time: ssh-add ~/.ssh/id_ed25519"
 msgstr "下次使用 SSH 请先执行喵: ssh-add ~/.ssh/id_ed25519"
 
-#. %s = git tag name
-msgid "Updating to tag %s ..."
-msgstr "更新到标签 %s 中喵..."
+msgid "Updating to %s ..."
+msgstr "正在更新到 %s 喵 ..."
 
-#. %s = git tag name
-msgid "Cannot fetch tag %s with shallow clone."
-msgstr "无法使用浅克隆获取标签 %s 喵~ (´・ω・`)"
+msgid "Cannot fetch branch main with shallow clone."
+msgstr "浅克隆没办法获取 main 分支喵。"
 
 #. %s = WORK_DIR
 msgid "Please delete '%s' and re-run, or use a full clone manually."
 msgstr "请删除目录 '%s' 后重新运行喵~或手动完整克隆喵~"
+
+#. %s = git tag name
+msgid "Cannot fetch tag %s with shallow clone."
+msgstr "无法使用浅克隆获取标签 %s 喵~ (´・ω・`)"
 
 msgid "android directory missing"
 msgstr "android 目录不存在喵~"
@@ -420,8 +501,8 @@ msgstr "写入 local.properties 中喵..."
 msgid "NDK not found at %s"
 msgstr "未在 %s 找到 NDK 喵~"
 
-msgid "Run './cdda.sh setup' first, otherwise Gradle will try to download it"
-msgstr "请先运行 './cdda.sh setup' 喵~否则 Gradle 会尝试自行下载喵~"
+msgid "Run './cbn.sh setup' first, otherwise Gradle will try to download it"
+msgstr "请先运行 './cbn.sh setup' 喵，不然 Gradle 会自己跑去下载的"
 
 #. %s = choice (r28b/r29/r30), %s = version string
 msgid "Using NDK %s (%s)"
@@ -433,6 +514,9 @@ msgstr "项目配置完成喵~ ✓"
 #. Android notification body; %s = file name
 msgid "Patched APK ready: %s"
 msgstr "修补后的 APK 已就绪喵: %s"
+
+msgid "Cataclysm-BN official Android builds are arm64-v8a only"
+msgstr "Cataclysm-BN 官方 Android 构建只有 arm64-v8a 喵"
 
 #. %s = value of LIBS_ARCH
 msgid "Unknown LIBS_ARCH: %s"
@@ -551,13 +635,11 @@ msgstr "输出喵: %s"
 msgid "Install with: termux-open %s"
 msgstr "安装命令喵: termux-open %s"
 
-#. Android notification title
-msgid "CDDA Patch Complete"
-msgstr "CDDA 修补完成喵~ ✓"
+msgid "CBN Patch Complete"
+msgstr "CBN 修补完成喵"
 
-#. Android notification title
-msgid "CDDA Patch Failed"
-msgstr "CDDA 修补失败喵~ (ToT)"
+msgid "CBN Patch Failed"
+msgstr "CBN 修补失败喵"
 
 #. Android notification body when no patched APK was produced
 msgid "Patched APK was not produced; check the log"
@@ -609,19 +691,18 @@ msgstr "使用本地 NDK 压缩包 %s 喵~"
 msgid "NDK checksum mismatch: %s"
 msgstr "NDK 校验和不匹配喵: %s"
 
-msgid "CDDA_NDK_SHA256 not set, skipping checksum for the local archive"
-msgstr "未设置 CDDA_NDK_SHA256 喵~跳过本地压缩包的校验"
+msgid "CBN_NDK_SHA256 not set, skipping checksum for the local archive"
+msgstr "没有设置 CBN_NDK_SHA256 喵，跳过本地压缩包的校验"
 
 #. %s = choice (r28b/r29/r30)
 msgid "NDK %s has no download URL; upstream no longer publishes it"
 msgstr "NDK %s 没有下载地址喵~上游已不再提供"
 
-msgid "Put the archive in place with CDDA_NDK_TARBALL=/path/to.tar.xz,"
-msgstr "可以用 CDDA_NDK_TARBALL=/path/to.tar.xz 指定本地压缩包喵~"
+msgid "Put the archive in place with CBN_NDK_TARBALL=/path/to.tar.xz,"
+msgstr "可以用 CBN_NDK_TARBALL=/path/to.tar.xz 指定本地压缩包喵，"
 
-#. %s = expected install path
-msgid "or set CDDA_NDK_URL to a mirror, or drop the unpacked NDK into %s"
-msgstr "或用 CDDA_NDK_URL 指向镜像喵~也可以把解包好的 NDK 直接放到 %s 喵~"
+msgid "or set CBN_NDK_URL to a mirror, or drop the unpacked NDK into %s"
+msgstr "或者用 CBN_NDK_URL 指向镜像，也可以把解包好的 NDK 放到 %s 喵"
 
 #. %s = NDK choice (r28b/r29)
 msgid "Downloading NDK %s..."
@@ -654,13 +735,12 @@ msgstr "Gradle 的 override_ndkVersion 将找不到它喵~请更新 NDK_VERSION"
 msgid "Environment setup complete!"
 msgstr "环境准备完成喵~ ✓"
 
-# --- cdda.sh (help text) ---
 msgid ""
-"Usage: ./cdda.sh [command] [options]\n"
+"Usage: ./cbn.sh [command] [options]\n"
 "\n"
 "Commands:\n"
 "  setup [--yes]              Install system dependencies, NDK, and SDK.\n"
-"  config [--yes] [tag]       Configure project (tag can be \"latest\" or a specific tag).\n"
+"  config [--yes] [tag]       Configure project (tag: latest, nightly, experimental, or a specific tag).\n"
 "  build [--clean] [--yes]    Build APK (--clean cleans before build).\n"
 "  patch [--yes] [tag]        Patch built APK with official libmain.so + libc++_shared.so.\n"
 "  all [--yes] [tag] [--patch] Run setup, config, build (--patch: also patch).\n"
@@ -669,72 +749,87 @@ msgid ""
 "  help                       Show this help.\n"
 "\n"
 "Options:\n"
-"  --ndk r28b|r29|r30         NDK choice. r28b (default) is the version CDDA\n"
-"                             targets; r30 is the current lzhiyong build (clang\n"
-"                             21, Android-only); r29 was deleted upstream, so it\n"
-"                             needs CDDA_NDK_TARBALL or CDDA_NDK_URL.\n"
+"  --ndk r28b|r29|r30         NDK choice. r28b (default) is the self-built\n"
+"                             aarch64 NDK (clang 19); r30 is the current\n"
+"                             lzhiyong build (clang 21, Android-only); r29 was\n"
+"                             deleted upstream, so it needs CBN_NDK_TARBALL or\n"
+"                             CBN_NDK_URL.\n"
+"\n"
+"Tags:\n"
+"  latest                     Latest stable release (vX.Y.Z), default.\n"
+"  nightly                    Newest dated nightly tag (YYYY-MM-DD).\n"
+"  experimental               Current main branch (experimental flavor).\n"
 "\n"
 "Environment:\n"
-"  WORK_DIR        Source directory (default: ~/Cataclysm-DDA)\n"
+"  WORK_DIR        Source directory (default: ~/Cataclysm-BN)\n"
 "  BUILD_VARIANT   release or debug (default: release)\n"
 "  NOTIFY          true/false (default: true)\n"
-"  CDDA_NDK        NDK choice, same as --ndk (default: r28b)\n"
-"  CDDA_NDK_TARBALL  Local NDK archive to use instead of downloading\n"
-"  CDDA_NDK_URL    Mirror URL for the NDK archive\n"
-"  CDDA_NDK_SHA256 Checksum for that archive (empty = skip verification)\n"
-"  CDDA_LANG       UI language: en/zh_CN (default: auto-detect)\n"
+"  CBN_NDK         NDK choice, same as --ndk (default: r28b)\n"
+"  CBN_NDK_TARBALL  Local NDK archive to use instead of downloading\n"
+"  CBN_NDK_URL     Mirror URL for the NDK archive\n"
+"  CBN_NDK_SHA256  Checksum for that archive (empty = skip verification)\n"
+"  CBN_LANG        UI language: en/zh_CN (default: auto-detect)\n"
+"  CBN_SHADERCROSS Real shadercross executable to use instead of the glslang shim\n"
 "  GITHUB_TOKEN    Optional GitHub Personal Access Token\n"
-"  LIBS_REPO       Repo holding extracted official libs (default: dwvwvvwvwb/cdda-termux-builder)\n"
+"  LIBS_REPO       Repo holding extracted official libs (default: dwvwvvwvwb/cbn-termux-builder)\n"
 "\n"
 "Examples:\n"
-"  ./cdda.sh all --yes latest\n"
-"  ./cdda.sh all --yes latest --ndk r30\n"
-"  ./cdda.sh all --yes latest --patch\n"
-"  ./cdda.sh patch --yes\n"
-"  ./cdda.sh config --yes cdda-experimental-2026-03-24-2310\n"
-"  ./cdda.sh build --clean\n"
-"  ./cdda.sh clean\n"
-"  ./cdda.sh lang zh_CN"
+"  ./cbn.sh all --yes latest\n"
+"  ./cbn.sh all --yes experimental\n"
+"  ./cbn.sh all --yes latest --ndk r30\n"
+"  ./cbn.sh all --yes latest --patch\n"
+"  ./cbn.sh patch --yes\n"
+"  ./cbn.sh config --yes v0.14.0\n"
+"  ./cbn.sh build --clean\n"
+"  ./cbn.sh clean\n"
+"  ./cbn.sh lang zh_CN"
 msgstr ""
-"用法喵: ./cdda.sh [命令] [选项]\n"
+"用法喵: ./cbn.sh [命令] [选项]\n"
 "\n"
 "命令喵:\n"
-"  setup [--yes]              安装系统依赖、NDK 和 SDK 喵~。\n"
-"  config [--yes] [tag]       配置项目喵~（tag 可以是 \"latest\" 或具体标签名）。\n"
-"  build [--clean] [--yes]    构建 APK 喵~（--clean 可清理后构建）。\n"
-"  patch [--yes] [tag]        用官方 libmain.so + libc++_shared.so 修补已构建的 APK 喵~。\n"
-"  all [--yes] [tag] [--patch] 依次执行 setup, config, build 喵~（--patch 额外执行 patch）。\n"
-"  clean                      仅清理构建产物喵~。\n"
-"  lang [zh_CN|en]            设置或显示界面语言喵~。\n"
-"  help                       显示帮助喵~。\n"
+"  setup [--yes]              安装系统依赖、NDK 和 SDK。\n"
+"  config [--yes] [tag]       配置项目（tag 可为 latest、nightly、experimental 或具体标签）。\n"
+"  build [--clean] [--yes]    构建 APK（--clean 可先清理）。\n"
+"  patch [--yes] [tag]        用官方 libmain.so + libc++_shared.so 修补已构建的 APK。\n"
+"  all [--yes] [tag] [--patch] 依次执行 setup、config、build（--patch 额外执行 patch）。\n"
+"  clean                      仅清理构建产物。\n"
+"  lang [zh_CN|en]            设置或显示界面语言。\n"
+"  help                       显示本帮助。\n"
 "\n"
 "选项喵:\n"
-"  --ndk r28b|r29|r30         NDK 选择喵~。r28b（默认）是 CDDA 对标的版本；\n"
-"                             r30 是当前 lzhiyong 的构建（clang 21，只能在\n"
-"                             Android 上跑）；r29 已被上游删除，需要\n"
-"                             CDDA_NDK_TARBALL 或 CDDA_NDK_URL 喵~。\n"
+"  --ndk r28b|r29|r30         选择 NDK。r28b（默认）是自建的 aarch64 NDK\n"
+"                             （clang 19）；r30 是当前 lzhiyong 的构建（clang 21，\n"
+"                             仅 Android 可用）；r29 已被上游删除，需要\n"
+"                             CBN_NDK_TARBALL 或 CBN_NDK_URL。\n"
+"\n"
+"标签喵:\n"
+"  latest                     最新稳定版（vX.Y.Z），默认。\n"
+"  nightly                    最新的日期版标签（YYYY-MM-DD）。\n"
+"  experimental               当前 main 分支（experimental flavor）。\n"
 "\n"
 "环境变量喵:\n"
-"  WORK_DIR        源码目录（默认 ~/Cataclysm-DDA）喵~\n"
-"  BUILD_VARIANT   构建变体 release/debug（默认 release）喵~\n"
-"  NOTIFY          是否发送通知 true/false（默认 true）喵~\n"
-"  CDDA_NDK        NDK 选择，等同 --ndk（默认 r28b）喵~\n"
-"  CDDA_NDK_TARBALL  本地 NDK 压缩包，不下载喵~\n"
-"  CDDA_NDK_URL    NDK 压缩包的镜像地址喵~\n"
-"  CDDA_NDK_SHA256 该压缩包的校验和（留空则不校验）喵~\n"
-"  CDDA_LANG       界面语言 en/zh_CN（默认自动检测）喵~\n"
-"  GITHUB_TOKEN    可选的 GitHub Personal Access Token 喵~\n"
-"  LIBS_REPO       存放已提取官方库的仓库（默认 dwvwvvwvwb/cdda-termux-builder）喵~\n"
+"  WORK_DIR        源码目录（默认：~/Cataclysm-BN）\n"
+"  BUILD_VARIANT   构建类型：release 或 debug（默认：release）\n"
+"  NOTIFY          是否发送通知：true/false（默认：true）\n"
+"  CBN_NDK         NDK 选项，同 --ndk（默认：r28b）\n"
+"  CBN_NDK_TARBALL 使用本地 NDK 压缩包而不是下载\n"
+"  CBN_NDK_URL     NDK 压缩包的镜像地址\n"
+"  CBN_NDK_SHA256  该压缩包的校验值（留空则跳过校验）\n"
+"  CBN_LANG        界面语言：en/zh_CN（默认自动检测）\n"
+"  CBN_SHADERCROSS 用真正的 shadercross 替代 glslang 包装脚本\n"
+"  GITHUB_TOKEN    可选的 GitHub 个人访问令牌\n"
+"  LIBS_REPO       存放已提取官方库的仓库（默认：dwvwvvwvwb/cbn-termux-builder）\n"
 "\n"
 "示例喵:\n"
-"  ./cdda.sh all --yes latest\n"
-"  ./cdda.sh all --yes latest --ndk r30\n"
-"  ./cdda.sh all --yes latest --patch\n"
-"  ./cdda.sh patch --yes\n"
-"  ./cdda.sh config --yes cdda-experimental-2026-03-24-2310\n"
-"  ./cdda.sh build --clean\n"
-"  ./cdda.sh clean\n"
-"  ./cdda.sh lang zh_CN"
+"  ./cbn.sh all --yes latest\n"
+"  ./cbn.sh all --yes experimental\n"
+"  ./cbn.sh all --yes latest --ndk r30\n"
+"  ./cbn.sh all --yes latest --patch\n"
+"  ./cbn.sh patch --yes\n"
+"  ./cbn.sh config --yes v0.14.0\n"
+"  ./cbn.sh build --clean\n"
+"  ./cbn.sh clean\n"
+"  ./cbn.sh lang zh_CN"
 
 msgid "Missing value for --ndk (expected: r28b, r29, r30)"
 msgstr "--ndk 缺少参数值喵~（应为 r28b、r29 或 r30）"
@@ -762,51 +857,3 @@ msgstr "语言 '%s' 不可用喵~ (´・ω・`)"
 msgid "Run '%s lang' to list available languages."
 msgstr "运行 '%s lang' 查看可用语言喵~"
 
-
-msgid "Auto-repair: no .cxx directory under %s, nothing to clean"
-msgstr "自动修复喵: %s 下没有 .cxx 目录，无需清理"
-
-msgid "Auto-repair (stage %s/%s): removing CMake cache and ninja manifests in %s (object files kept)"
-msgstr "自动修复喵~（阶段 %s/%s）：清理 %s 下的 CMake 缓存和 ninja 清单（保留目标文件）"
-
-msgid "Auto-repair (stage %s/%s): removing %s for a full CMake reconfigure"
-msgstr "自动修复喵~（阶段 %s/%s）：删除 %s 以完整重新执行 CMake 配置"
-
-msgid "Auto-repair skipped: link error looks like a real missing symbol (CMake state is newer than sources)"
-msgstr "跳过自动修复喵~该链接错误更像是真的缺少符号（CMake 状态比源码更新）"
-
-msgid "Auto-repair triggered (stage %s/%s): %s; rebuilding"
-msgstr "触发自动修复喵~（阶段 %s/%s）：%s，重新构建喵~"
-
-msgid "ninja still references removed source: %s"
-msgstr "ninja 还在引用已经没了的源文件喵: %s"
-
-msgid "Newer source than build.ninja: %s"
-msgstr "比 build.ninja 更新的源文件喵: %s"
-
-msgid "Build succeeded after auto-repair (stage %s/%s): stale CMake cache was regenerated"
-msgstr "自动修复后构建成功喵~（阶段 %s/%s）：已重新生成过期的 CMake 缓存"
-
-msgid "Build failed even after auto-repair (stage %s/%s)"
-msgstr "自动修复后构建仍然失败喵~（阶段 %s/%s） (ToT)"
-
-msgid "CDDA Build Failed (auto-repair attempted)"
-msgstr "CDDA 构建失败喵~（已尝试自动修复）"
-
-msgid "CDDA Build Complete (auto-repaired)"
-msgstr "CDDA 构建完成喵~（已自动修复）✓"
-
-msgid "APK generated after CMake auto-repair"
-msgstr "CMake 自动修复后已生成 APK 喵~ ✓"
-
-msgid "Build interrupted by user (Ctrl+C); not retrying"
-msgstr "用户中断了构建喵~（Ctrl+C），不再重试"
-
-msgid "Build failed: interrupted by user"
-msgstr "构建失败喵~被用户中断了"
-
-msgid "CDDA Build Failed (interrupted)"
-msgstr "CDDA 构建失败喵~（已中断）"
-
-msgid "Build cancelled by user"
-msgstr "构建已被用户取消喵~"

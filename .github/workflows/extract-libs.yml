@@ -1,17 +1,16 @@
 # Manual only.
 #
-# cdda-patch.sh is not part of the normal build pipeline anymore: the problem it
-# worked around is fixed in the build itself, so nothing consumes these
-# artifacts automatically. The workflow is kept because swapping libmain.so /
-# libc++_shared.so is still a useful stopgap when a similar mystery shows up:
-# run it by hand, then `./cdda.sh all --patch` (or `./cdda.sh patch`).
+# cbn-patch.sh is not part of the normal build pipeline: it exists for cases
+# where swapping libmain.so / libc++_shared.so is a useful stopgap. Run this
+# workflow by hand when you need a fresh set, then use
+# `./cbn.sh all --patch` (or `./cbn.sh patch`).
 name: Extract official Android libs
 
 on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Official tag (empty = latest experimental)'
+        description: 'Official tag (empty = latest stable release)'
         required: false
         default: ''
 
@@ -39,8 +38,7 @@ jobs:
           if [ -n "$INPUT_TAG" ]; then
             TAG="$INPUT_TAG"
           else
-            TAG=$(gh api repos/CleverRaven/Cataclysm-DDA/releases \
-              --jq '[.[] | select(.tag_name | startswith("cdda-experimental-"))][0].tag_name')
+            TAG=$(gh api repos/cataclysmbn/Cataclysm-BN/releases/latest --jq .tag_name)
           fi
           echo "tag=$TAG"   >> "$GITHUB_OUTPUT"
           echo "skip=false" >> "$GITHUB_OUTPUT"
@@ -65,20 +63,20 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ steps.resolve.outputs.tag }}
         run: |
-          COUNT=$(gh release view "$TAG" --repo CleverRaven/Cataclysm-DDA \
-            --json assets --jq '[.assets[].name | select(startswith("cdda-android-"))] | length')
+          COUNT=$(gh release view "$TAG" --repo cataclysmbn/Cataclysm-BN \
+            --json assets --jq "[.assets[].name | select(. == \"cbn-android-x64-${TAG}.apk\")] | length")
           echo "apk_count=$COUNT"
-          [ "$COUNT" -ge 2 ] && echo "ready=true" >> "$GITHUB_OUTPUT" || echo "ready=false" >> "$GITHUB_OUTPUT"
+          [ "$COUNT" -ge 1 ] && echo "ready=true" >> "$GITHUB_OUTPUT" || echo "ready=false" >> "$GITHUB_OUTPUT"
 
-      - name: Download APKs
+      - name: Download APK
         if: steps.assets.outputs.ready == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ steps.resolve.outputs.tag }}
         run: |
-          mkdir -p apks
-          gh release download "$TAG" --repo CleverRaven/Cataclysm-DDA \
-            --pattern 'cdda-android-*.apk' --dir apks
+          mkdir -p apk
+          gh release download "$TAG" --repo cataclysmbn/Cataclysm-BN \
+            --pattern "cbn-android-x64-${TAG}.apk" --dir apk
 
       - name: Extract and pack
         if: steps.assets.outputs.ready == 'true'
@@ -86,23 +84,15 @@ jobs:
           TAG: ${{ steps.resolve.outputs.tag }}
         run: |
           set -e
-          for apk in apks/*.apk; do
-            base=$(basename "$apk" .apk)
-            # CDDA's official APK naming uses x64/x32 suffixes:
-            #   cdda-android-x64-*.apk -> 64-bit (arm64-v8a)
-            #   cdda-android-x32-*.apk -> 32-bit (armeabi-v7a)
-            case "$base" in
-              *x64*) arch=arm64; abi=arm64-v8a ;;
-              *x32*) arch=arm32; abi=armeabi-v7a ;;
-              *) continue ;;
-            esac
-            rm -rf tmp "work/$arch"; mkdir -p "work/$arch"
-            unzip -o -q "$apk" "lib/$abi/libmain.so" "lib/$abi/libc++_shared.so" -d tmp
-            cp "tmp/lib/$abi/libmain.so"       "work/$arch/"
-            cp "tmp/lib/$abi/libc++_shared.so" "work/$arch/"
-            (cd "work/$arch" && 7z a -t7z -m0=lzma2 -mx=9 -md=64m -mfb=273 -ms=on -mmt=on \
-              "$GITHUB_WORKSPACE/cdda-libs-${arch}-${TAG}.7z" .)
-          done
+          apk="apk/cbn-android-x64-${TAG}.apk"
+          test -f "$apk"
+          rm -rf tmp work && mkdir -p tmp work/arm64
+          # Cataclysm-BN's official Android APK is arm64-v8a only.
+          unzip -o -q "$apk" "lib/arm64-v8a/libmain.so" "lib/arm64-v8a/libc++_shared.so" -d tmp
+          cp "tmp/lib/arm64-v8a/libmain.so"       "work/arm64/"
+          cp "tmp/lib/arm64-v8a/libc++_shared.so" "work/arm64/"
+          (cd "work/arm64" && 7z a -t7z -m0=lzma2 -mx=9 -md=64m -mfb=273 -ms=on -mmt=on \
+            "$GITHUB_WORKSPACE/cbn-libs-arm64-${TAG}.7z" .)
 
       - name: Upload release
         if: steps.assets.outputs.ready == 'true'

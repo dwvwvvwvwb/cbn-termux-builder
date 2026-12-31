@@ -1,5 +1,5 @@
 # Build artifacts
-Cataclysm-DDA/
+Cataclysm-BN/
 *.apk
 *.log
 
@@ -13,7 +13,7 @@ local.properties
 keystore.properties
 
 # Log directory
-.cdda_build_logs/
+.cbn_build_logs/
 
 # IDE files
 .vscode/

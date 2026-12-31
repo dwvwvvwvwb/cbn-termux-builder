@@ -1,8 +1,8 @@
 #!/data/data/com.termux/files/usr/bin/bash
 set -e
 
-REPO_URL="${CDDA_REPO_URL:-https://github.com/dwvwvvwvwb/cdda-termux-builder.git}"
-INSTALL_DIR="${CDDA_BUILDER_DIR:-$HOME/cdda-termux-builder}"
+REPO_URL="${CBN_REPO_URL:-https://github.com/dwvwvvwvwb/cbn-termux-builder.git}"
+INSTALL_DIR="${CBN_BUILDER_DIR:-$HOME/cbn-termux-builder}"
 
 # Normalize git URL to "owner/repo" so HTTPS and SSH forms compare equal.
 repo_slug() {
@@ -18,14 +18,14 @@ if [ -d "$INSTALL_DIR/.git" ]; then
     existing_url="$(git -C "$INSTALL_DIR" remote get-url origin 2>/dev/null || true)"
     if [ -z "$existing_url" ]; then
         echo "[install] $INSTALL_DIR is a git repo but has no 'origin' remote" >&2
-        echo "[install] Remove it or set CDDA_BUILDER_DIR to a fresh path" >&2
+        echo "[install] Remove it or set CBN_BUILDER_DIR to a fresh path" >&2
         exit 1
     fi
     if [ "$(repo_slug "$existing_url")" != "$(repo_slug "$REPO_URL")" ]; then
         echo "[install] $INSTALL_DIR points to a different repo:" >&2
         echo "[install]   origin: $(repo_slug "$existing_url")" >&2
         echo "[install]   want:   $(repo_slug "$REPO_URL")" >&2
-        echo "[install] Remove it or set CDDA_BUILDER_DIR to a fresh path" >&2
+        echo "[install] Remove it or set CBN_BUILDER_DIR to a fresh path" >&2
         exit 1
     fi
     echo "[install] Using existing checkout at $INSTALL_DIR (no update)"
@@ -34,7 +34,7 @@ if [ -d "$INSTALL_DIR/.git" ]; then
 elif [ -e "$INSTALL_DIR" ]; then
     # ---- Path occupied by something else ----
     echo "[install] $INSTALL_DIR exists but is not a git checkout" >&2
-    echo "[install] Remove it or set CDDA_BUILDER_DIR to a fresh path" >&2
+    echo "[install] Remove it or set CBN_BUILDER_DIR to a fresh path" >&2
     exit 1
 
 else
@@ -44,7 +44,7 @@ else
     cd "$INSTALL_DIR"
 fi
 
-CONF_DIR="$HOME/.config/cdda-termux-builder"
+CONF_DIR="$HOME/.config/cbn-termux-builder"
 
 ask_yes_no() {
     # $1 = prompt, $2 = default (y|n). Non-interactive input keeps the default.
@@ -67,7 +67,7 @@ ask_yes_no() {
 
 if [ $# -eq 0 ] && [ -t 0 ]; then
     echo
-    if ask_yes_no "Enable build result signal file (ext/ext-hook.sh -> ~/storage/downloads/cdda_build_result.txt)?" n; then
+    if ask_yes_no "Enable build result signal file (ext/ext-hook.sh -> ~/storage/downloads/cbn_build_result.txt)?" n; then
         mkdir -p "$CONF_DIR"
         printf 'true\n' > "$CONF_DIR/ext_hook"
         echo "[install] EXT_HOOK enabled (saved to $CONF_DIR/ext_hook)"
@@ -86,7 +86,7 @@ if [ $# -eq 0 ] && [ -t 0 ]; then
 fi
 
 if [ $# -eq 0 ]; then
-    exec ./scripts/cdda.sh all --yes latest
+    exec ./scripts/cbn.sh all --yes latest
 else
-    exec ./scripts/cdda.sh "$@"
+    exec ./scripts/cbn.sh "$@"
 fi

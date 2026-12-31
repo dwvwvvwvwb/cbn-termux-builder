@@ -7,8 +7,8 @@ for c in python3 python; do
 done
 
 if [ -z "$PY" ]; then
-    echo "Python is missing. It is a build dependency too (the shader step needs it," >&2
-    echo "and ./cdda.sh setup installs it). Install it with:" >&2
+    echo "Python is missing. It is needed by the i18n tooling (and by the build);" >&2
+    echo "run ./cbn.sh setup to install it. Or install it with:" >&2
     echo "  pkg install python" >&2
     exit 1
 fi

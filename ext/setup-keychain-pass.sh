@@ -17,8 +17,8 @@
 set -uo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-CDDA_LOCALES_DIR="${CDDA_LOCALES_DIR:-$SCRIPT_DIR/../locales}"
-CDDA_LANG_CONF="${CDDA_LANG_CONF:-$HOME/.config/cdda-termux-builder/lang}"
+CBN_LOCALES_DIR="${CBN_LOCALES_DIR:-$SCRIPT_DIR/../locales}"
+CBN_LANG_CONF="${CBN_LANG_CONF:-$HOME/.config/cbn-termux-builder/lang}"
 
 # ------------------------------------------------------------------ i18n
 builtin_po_zh() {
@@ -142,9 +142,9 @@ PO
 }
 
 resolve_lang() {
-  local want="${CDDA_LANG:-}"
-  if [ -z "$want" ] && [ -f "$CDDA_LANG_CONF" ]; then
-    want="$(tr -d '[:space:]' < "$CDDA_LANG_CONF")"
+  local want="${CBN_LANG:-}"
+  if [ -z "$want" ] && [ -f "$CBN_LANG_CONF" ]; then
+    want="$(tr -d '[:space:]' < "$CBN_LANG_CONF")"
   fi
   if [ -z "$want" ] && command -v getprop >/dev/null 2>&1; then
     want="$(getprop persist.sys.locale 2>/dev/null)"
@@ -154,13 +154,13 @@ resolve_lang() {
   want="${want//-/_}"
 
   [ -z "$want" ] && { printf 'en'; return; }
-  [ -f "$CDDA_LOCALES_DIR/$want.po" ] && { printf '%s' "$want"; return; }
+  [ -f "$CBN_LOCALES_DIR/$want.po" ] && { printf '%s' "$want"; return; }
 
   local base="${want%%_*}"
   [ "$base" = "en" ] && { printf 'en'; return; }
-  if [ -d "$CDDA_LOCALES_DIR" ]; then
+  if [ -d "$CBN_LOCALES_DIR" ]; then
     local f
-    for f in "$CDDA_LOCALES_DIR/$base"_*.po "$CDDA_LOCALES_DIR/$base.po"; do
+    for f in "$CBN_LOCALES_DIR/$base"_*.po "$CBN_LOCALES_DIR/$base.po"; do
       [ -f "$f" ] || continue
       basename "$f" .po
       return
@@ -170,20 +170,20 @@ resolve_lang() {
   printf 'en'
 }
 
-CDDA_LANG="$(resolve_lang)"
+CBN_LANG="$(resolve_lang)"
 
 get_txt() {
   local msgid="$1"
   shift
   local fmt=""
-  local po_file="$CDDA_LOCALES_DIR/$CDDA_LANG.po"
+  local po_file="$CBN_LOCALES_DIR/$CBN_LANG.po"
 
-  if [ "$CDDA_LANG" = "en" ]; then
+  if [ "$CBN_LANG" = "en" ]; then
     # shellcheck disable=SC2059
     fmt="$(printf '%b' "$msgid")"
   else
     local parser='
-      BEGIN { RS = ""; FS = "\n"; target = ENVIRON["CDDA_MSGID"] }
+      BEGIN { RS = ""; FS = "\n"; target = ENVIRON["CBN_MSGID"] }
       function unescape(s,   out,i,n,c,c2) {
         out = ""; n = length(s)
         for (i = 1; i <= n; i++) {
@@ -214,9 +214,9 @@ get_txt() {
         if (unescape(id) == target) { print unescape(str); exit }
       }'
     if [ -f "$po_file" ]; then
-      fmt="$(CDDA_MSGID="$msgid" awk "$parser" "$po_file")"
-    elif [ "$CDDA_LANG" = "zh_CN" ]; then
-      fmt="$(builtin_po_zh | CDDA_MSGID="$msgid" awk "$parser")"
+      fmt="$(CBN_MSGID="$msgid" awk "$parser" "$po_file")"
+    elif [ "$CBN_LANG" = "zh_CN" ]; then
+      fmt="$(builtin_po_zh | CBN_MSGID="$msgid" awk "$parser")"
     fi
     [ -z "$fmt" ] && fmt="$msgid"
   fi

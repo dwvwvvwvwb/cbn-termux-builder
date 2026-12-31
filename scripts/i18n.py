@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""i18n tool for cdda-termux-builder.
+"""i18n tool for cbn-termux-builder.
 
 Runtime (get_txt / log_* / send_notification in bash) does NOT depend on
 Python. This tool is only needed when maintaining locales/*.po files
@@ -179,7 +179,7 @@ def parse(path):
 def write_po(path, lang, msgids, entries):
     out = [
         'msgid ""\nmsgstr ""\n'
-        '"Project-Id-Version: cdda-termux-builder\\n"\n'
+        '"Project-Id-Version: cbn-termux-builder\\n"\n'
         f'"Language: {lang}\\n"\n'
         '"MIME-Version: 1.0\\n"\n'
         '"Content-Type: text/plain; charset=UTF-8\\n"\n'

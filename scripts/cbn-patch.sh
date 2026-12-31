@@ -4,22 +4,25 @@
 set -e
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-source "$SCRIPT_DIR/cdda-common.sh"
+source "$SCRIPT_DIR/cbn-common.sh"
 
-WORK_DIR="${WORK_DIR:-$HOME/Cataclysm-DDA}"
-PATCH_CACHE_DIR="${PATCH_CACHE_DIR:-$HOME/.cdda_patch_cache}"
-LIBS_REPO="${LIBS_REPO:-dwvwvvwvwb/cdda-termux-builder}"
-LIBS_ARCH="${LIBS_ARCH:-arm64}"    # arm64 or arm32, not x64/x32
-TAG_STATE="$HOME/.config/cdda-termux-builder/last_tag"
+WORK_DIR="${WORK_DIR:-$HOME/Cataclysm-BN}"
+PATCH_CACHE_DIR="${PATCH_CACHE_DIR:-$HOME/.cbn_patch_cache}"
+LIBS_REPO="${LIBS_REPO:-dwvwvvwvwb/cbn-termux-builder}"
+LIBS_ARCH="${LIBS_ARCH:-arm64}"    # Cataclysm-BN Android builds are arm64-v8a only
+TAG_STATE="$HOME/.config/cbn-termux-builder/last_tag"
 NOTIFY="${NOTIFY:-true}"
 
-# Map LIBS_ARCH to the Android ABI name. x64/x32 are accepted as aliases
-# (they match CDDA's official APK naming, not the Android ABI names).
+# Map LIBS_ARCH to the Android ABI name. Cataclysm-BN only publishes an
+# arm64-v8a APK (upstream matrix builds abi_arm_32=false), so arm32 cannot be
+# patched from official artifacts.
 case "$LIBS_ARCH" in
   arm64) ABI="arm64-v8a" ;;
-  arm32) ABI="armeabi-v7a" ;;
   x64)   ABI="arm64-v8a";   LIBS_ARCH="arm64" ;;
-  x32)   ABI="armeabi-v7a"; LIBS_ARCH="arm32" ;;
+  arm32|x32)
+    log_error "Cataclysm-BN official Android builds are arm64-v8a only"
+    exit 1
+    ;;
   *) log_error "Unknown LIBS_ARCH: %s" "$LIBS_ARCH"; exit 1 ;;
 esac
 
@@ -83,9 +86,9 @@ case "$http_code" in
 esac
 
 # ---------- 3. Locate asset URL, size, digest ----------
-# Asset naming convention: cdda-libs-<arch>-<tag>.7z
+# Asset naming convention: cbn-libs-<arch>-<tag>.7z
 # (produced by .github/workflows/extract-libs.yml)
-ASSET_NAME="cdda-libs-${LIBS_ARCH}-${TARGET_TAG}.7z"
+ASSET_NAME="cbn-libs-${LIBS_ARCH}-${TARGET_TAG}.7z"
 [ -n "$LIBS_ARCH" ]  || { log_error "LIBS_ARCH is empty"; exit 1; }
 [ -n "$TARGET_TAG" ] || { log_error "TARGET_TAG is empty"; exit 1; }
 log_info "Looking for asset: %s" "$ASSET_NAME"
@@ -174,7 +177,7 @@ cp "$EXTRACT_DIR/libc++_shared.so" "$TMP/lib/$ABI/"
 rm -rf "$TMP"
 
 # ---------- 8. zipalign + re-sign ----------
-PATCHED_APK="$PATCH_CACHE_DIR/cdda-termux-patched-$TARGET_TAG.apk"
+PATCHED_APK="$PATCH_CACHE_DIR/cbn-termux-patched-$TARGET_TAG.apk"
 rm -f "$PATCHED_APK"
 
 BUILD_TOOLS="$(find_build_tools_version)"
@@ -204,7 +207,7 @@ if [ -f "$KEYSTORE_PROPS" ] && [ -x "$APKSIGNER" ]; then
     key_pass=$(grep '^keyPassword=' "$KEYSTORE_PROPS" | cut -d= -f2-)
     case "$store_file" in
         /*) ;;
-        *) store_file="$WORK_DIR/android/$store_file" ;;
+        *) store_file="$WORK_DIR/android/app/$store_file" ;;
     esac
 
     # Match the source APK's signing schemes so the patched APK doesn't gain
@@ -245,12 +248,12 @@ rm -f "$WORK_APK" "${WORK_APK%.apk}-aligned.apk"
 # ---------- 10. Notify ----------
 if [ -f "$PATCHED_APK" ]; then
     send_notification \
-        "CDDA Patch Complete" \
+        "CBN Patch Complete" \
         "$(get_txt "Patched APK ready: %s" "$(basename "$PATCHED_APK")")" \
         "$PATCHED_APK"
 else
     send_notification \
-        "CDDA Patch Failed" \
+        "CBN Patch Failed" \
         "Patched APK was not produced; check the log" \
         ""
 fi
