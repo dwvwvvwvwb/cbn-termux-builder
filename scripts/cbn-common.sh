@@ -201,12 +201,11 @@ ANDROID_HOME="${ANDROID_HOME:-$HOME/android-sdk}"
 # ---------------------------------------------------------------------------
 # NDK selection
 #
-#   r28b (default) - self-built aarch64 NDK (clang 19). Works well with
-#                    Cataclysm-BN's C++23 sources and is the default here.
-#   r27            - the exact NDK upstream CBN's workflows pin (27.2.12479018).
-#                    No aarch64-host build is published anywhere we know of, so
-#                    supply one with CBN_NDK_TARBALL=/path/to.tar.xz or
-#                    CBN_NDK_URL=<mirror>.
+#   r27 (default)  - the exact NDK upstream CBN's workflows pin (27.2.12479018,
+#                    clang 18). The aarch64 musl static build from
+#                    HomuHomu833/android-ndk-custom (tag r27).
+#   r28b           - self-built aarch64 NDK (clang 19). Works well with
+#                    Cataclysm-BN's C++23 sources.
 #   r30            - lzhiyong's current aarch64 NDK (clang 21), the only build
 #                    still published upstream. Builds noticeably faster on some
 #                    heavy TUs. Its host tools link dynamically against bionic
@@ -222,7 +221,7 @@ ANDROID_HOME="${ANDROID_HOME:-$HOME/android-sdk}"
 # the environment. The per-command option parsers do not need to handle it:
 # the scan below runs before they do.
 # ---------------------------------------------------------------------------
-CBN_NDK="${CBN_NDK:-r28b}"
+CBN_NDK="${CBN_NDK:-r27}"
 
 _ndk_prev=""
 for _ndk_arg in "$@"; do
@@ -265,11 +264,12 @@ set_ndk() {
         r27|27|27.2|upstream)
             CBN_NDK="r27"
             NDK_VERSION="27.2.12479018"
-            NDK_PKG_DIRNAME="android-ndk-r27"
-            # This is what Cataclysm-BN's CI pins, but no aarch64-host build is
-            # published; supply it with CBN_NDK_TARBALL or CBN_NDK_URL.
-            NDK_URL=""
-            NDK_SHA256=""
+            NDK_PKG_DIRNAME="android-ndk-r27c"
+            # This is what Cataclysm-BN's CI pins. The asset lives under the
+            # r27 release tag; the aarch64 musl static host tools need no
+            # extra libc on Termux.
+            NDK_URL="https://github.com/HomuHomu833/android-ndk-custom/releases/download/r27/android-ndk-r27c-aarch64-linux-musl.tar.xz"
+            NDK_SHA256="89c876c49c8e1ad667f254040f36151056e65597597e9e96376a30e63741831f"
             ;;
         *)
             log_error "Unknown NDK choice: %s (valid: r27, r28b, r29, r30)" "$1"

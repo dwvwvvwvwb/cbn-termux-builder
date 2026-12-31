@@ -17,11 +17,11 @@ Commands:
   help                       Show this help.
 
 Options:
-  --ndk r27|r28b|r29|r30     NDK choice. r28b (default) is the self-built
-                             aarch64 NDK (clang 19); r27 matches upstream CBN
-                             CI (27.2) and needs CBN_NDK_TARBALL or URL; r29
-                             is available from a mirror; r30 is the lzhiyong
-                             current build (clang 21, Android-only).
+  --ndk r27|r28b|r29|r30     NDK choice. r27 (default) matches upstream CBN CI
+                             (27.2.12479018, clang 18, aarch64 musl static
+                             tools); r28b is the self-built clang 19 NDK;
+                             r29 is clang 21 from a mirror; r30 is the current
+                             lzhiyong build (clang 21, Android-only).
 
 Tags:
   latest                     Latest stable release (vX.Y.Z), default.
@@ -32,7 +32,7 @@ Environment:
   WORK_DIR        Source directory (default: ~/Cataclysm-BN)
   BUILD_VARIANT   release or debug (default: release)
   NOTIFY          true/false (default: true)
-  CBN_NDK         NDK choice, same as --ndk (default: r28b)
+  CBN_NDK         NDK choice, same as --ndk (default: r27)
   CBN_NDK_TARBALL  Local NDK archive to use instead of downloading
   CBN_NDK_URL     Mirror URL for the NDK archive
   CBN_NDK_SHA256  Checksum for that archive (empty = skip verification)

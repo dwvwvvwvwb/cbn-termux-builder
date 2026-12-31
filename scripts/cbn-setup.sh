@@ -73,6 +73,9 @@ fi
 #
 # lzhiyong's SDK package does NOT bundle an NDK — r28b, r29, and r30 all have
 # to be downloaded separately. The differences between them:
+#   - r27 (HomuHomu833, musl static): binaries under prebuilt/linux-arm64,
+#     with linux-x86_64 symlinked to it (and the CMake toolchain picks
+#     linux-arm64 on an aarch64 host).
 #   - r28b (self-built): binaries under prebuilt/linux-x86_64, with
 #     linux-aarch64 symlinked to it.
 #   - r30 (lzhiyong): binaries under prebuilt/linux-x86_64 (clang 21).
@@ -150,10 +153,15 @@ else
     [ "$NDK_FILE_TEMP" = true ] && rm -f "$NDK_FILE"
 
     ndk_prebuilt="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt"
-    if [ -d "$ndk_prebuilt/linux-x86_64" ]; then
-        fix_ndk_clangpp "$ndk_prebuilt/linux-x86_64/bin"
-    elif [ -d "$ndk_prebuilt/linux-aarch64" ]; then
-        fix_ndk_clangpp "$ndk_prebuilt/linux-aarch64/bin"
+    ndk_host_bin=""
+    for host_tag in linux-x86_64 linux-aarch64 linux-arm64; do
+        if [ -d "$ndk_prebuilt/$host_tag/bin" ]; then
+            ndk_host_bin="$ndk_prebuilt/$host_tag/bin"
+            break
+        fi
+    done
+    if [ -n "$ndk_host_bin" ]; then
+        fix_ndk_clangpp "$ndk_host_bin"
     else
         log_warn "No toolchain host dir under %s" "$ndk_prebuilt"
     fi
