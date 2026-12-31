@@ -204,8 +204,8 @@ ANDROID_HOME="${ANDROID_HOME:-$HOME/android-sdk}"
 #   r27 (default)  - the exact NDK upstream CBN's workflows pin (27.2.12479018,
 #                    clang 18). The aarch64 musl static build from
 #                    HomuHomu833/android-ndk-custom (tag r27).
-#   r28b           - self-built aarch64 NDK (clang 19). Works well with
-#                    Cataclysm-BN's C++23 sources.
+#   r28b           - aarch64 musl static NDK (clang 19, 28.1.13356709) from
+#                    the same HomuHomu833/android-ndk-custom build.
 #   r30            - lzhiyong's current aarch64 NDK (clang 21), the only build
 #                    still published upstream. Builds noticeably faster on some
 #                    heavy TUs. Its host tools link dynamically against bionic
@@ -241,9 +241,12 @@ set_ndk() {
         r28b|28|mine)
             CBN_NDK="r28b"
             NDK_VERSION="28.1.13356709"
-            NDK_PKG_DIRNAME="android-ndk-r28b-aarch64"
-            NDK_URL="https://github.com/dwvwvvwvwb/android-ndk-aarch64/releases/download/r28b-aarch64.2/android-ndk-r28b-aarch64.tar.xz"
-            NDK_SHA256="f712e37b2c4b3ef26eda2eb8e5060ed30b5a23b3180301da4af4ef4f66169ff2"
+            NDK_PKG_DIRNAME="android-ndk-r28b"
+            # The asset lives under the r28 release tag; like r27c this is an
+            # aarch64 musl static build (host tools in prebuilt/linux-arm64,
+            # with linux-x86_64 symlinked to it).
+            NDK_URL="https://github.com/HomuHomu833/android-ndk-custom/releases/download/r28/android-ndk-r28b-aarch64-linux-musl.tar.xz"
+            NDK_SHA256="8f5b2bbd56485a765ec06a484d1fe04f12370203d44633b31fce6a51bbdd6f3c"
             ;;
         r30|30)
             CBN_NDK="r30"

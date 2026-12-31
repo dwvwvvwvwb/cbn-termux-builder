@@ -76,8 +76,8 @@ fi
 #   - r27 (HomuHomu833, musl static): binaries under prebuilt/linux-arm64,
 #     with linux-x86_64 symlinked to it (and the CMake toolchain picks
 #     linux-arm64 on an aarch64 host).
-#   - r28b (self-built): binaries under prebuilt/linux-x86_64, with
-#     linux-aarch64 symlinked to it.
+#   - r28b (HomuHomu833, musl static): binaries under prebuilt/linux-arm64,
+#     with linux-x86_64 symlinked to it.
 #   - r30 (lzhiyong): binaries under prebuilt/linux-x86_64 (clang 21).
 #   - r29 (lzhiyong, deleted upstream): only ships prebuilt/linux-aarch64.
 NDK_FILE="ndk.tar.xz"

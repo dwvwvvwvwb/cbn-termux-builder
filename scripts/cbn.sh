@@ -19,7 +19,8 @@ Commands:
 Options:
   --ndk r27|r28b|r29|r30     NDK choice. r27 (default) matches upstream CBN CI
                              (27.2.12479018, clang 18, aarch64 musl static
-                             tools); r28b is the self-built clang 19 NDK;
+                             tools); r28b is 28.1.13356709 (clang 19) from the
+                             same aarch64 musl static build;
                              r29 is clang 21 from a mirror; r30 is the current
                              lzhiyong build (clang 21, Android-only).
 

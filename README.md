@@ -12,7 +12,7 @@ The script handles everything automatically: installing dependencies, downloadin
 - **Source management** – Fetches Cataclysm-BN at `latest` (newest stable release `vX.Y.Z`), `nightly` (newest `YYYY-MM-DD` tag), `experimental` (current `main` branch), or any specific tag.
 - **Flavor-aware build** – Builds CBN's `stable` flavor for release/nightly tags and the `experimental` flavor for `experimental`, matching upstream CI.
 - **Auto-configuration** – Writes `local.properties` with the NDK version and a compileSdk the bundled SDK actually ships (the Termux SDK only has platforms 35/36; upstream CBN defaults to 33).
-- **Selectable NDK** – `--ndk r27` (default, upstream CBN CI's exact `27.2.12479018`, clang 18, aarch64 musl static tools), `r28b` (self-built aarch64 clang 19), `r29` (clang 21, from a mirror) or `r30` (lzhiyong's current build, clang 21, about 15% faster in a full build).
+- **Selectable NDK** – `--ndk r27` (default, upstream CBN CI's exact `27.2.12479018`, clang 18, aarch64 musl static tools), `r28b` (`28.1.13356709`, clang 19, from the same aarch64 musl static build), `r29` (clang 21, from a mirror) or `r30` (lzhiyong's current build, clang 21, about 15% faster in a full build).
 - **Shader compilation on Termux** – CBN's Android build compiles HLSL shaders with `shadercross`. Termux has no `shadercross` package (and its DXC binary is x86_64-only), so the builder ships a small `shadercross`-compatible wrapper backed by `glslang` (installed by `setup`). Set `CBN_SHADERCROSS` if you have a real binary.
 - **Translations without touching the checkout** – The builder precompiles `lang/po/*.po` into `lang/mo` with `msgfmt` and passes `-Plocalize=false`, so Gradle does not run `update_pot.sh` (which needs `xgettext` and dirties tracked files). Upstream only ships a placeholder in `lang/po` (translations are pulled from Transifex for releases via `just pull-po`), so a plain clone builds English-only; drop `.po` files into `lang/po` and they are compiled automatically.
 - **Installable by default** – If you have no `android/keystore.properties`, the APK is signed with CBN's public PR debug key (`android/app/pr-debug.keystore`), the same key upstream CI uses for pull-request artifacts.
@@ -85,8 +85,9 @@ Commands:
 
 Options:
   --ndk r27|r28b|r29|r30     NDK choice: r27 (default, upstream CBN CI's 27.2,
-                             clang 18, aarch64 musl static), r28b (self-built
-                             aarch64 clang 19), r29 (clang 21, from a mirror)
+                             clang 18, aarch64 musl static), r28b (28.1.13356709,
+                             clang 19, same musl static build), r29 (clang 21,
+                             from a mirror)
                              or r30 (lzhiyong's build, clang 21, Android-only)
 
 Tags:
@@ -202,7 +203,7 @@ BUILD_VARIANT=debug NOTIFY=false ./cbn.sh build
 # Use lzhiyong's r30 (clang 21, Android-only)
 ./cbn.sh all --yes latest --ndk r30
 
-# r27 is the default (upstream CI's NDK 27.2); switch to the self-built r28b instead
+# r27 is the default (upstream CI's NDK 27.2); switch to r28b (clang 19) instead
 ./cbn.sh all --yes latest --ndk r28b
 
 # r29 (mirror) — override the URL if you have your own copy
@@ -329,7 +330,7 @@ Cataclysm-BN's GitHub Actions workflows pin a desktop toolchain that is not ship
 2. **Setup** – Installs git, make, clang, curl, jq, xz-utils, gettext, openjdk-17, coreutils, which, cmake, ninja, ccache, 7zip, unzip, zip, python, and glslang via `pkg`. Downloads and verifies the SDK (lzhiyong/termux-ndk, which ships platforms 35/36 and build-tools 37.0.0). The NDK has four sources:
 
    - **r27 (default)**: upstream CBN CI's exact pin, `27.2.12479018` (clang 18). Downloads `android-ndk-r27c-aarch64-linux-musl.tar.xz` from `HomuHomu833/android-ndk-custom` (tag `r27`), a statically linked aarch64 musl toolchain that runs on Termux, and unpacks it into `$ANDROID_HOME/ndk/27.2.12479018`. Its host tools live under `prebuilt/linux-arm64`, with `linux-x86_64` symlinked to it.
-   - **r28b**: downloads and verifies `dwvwvvwvwb/android-ndk-aarch64` (aarch64-host r28b) and unpacks it into `$ANDROID_HOME/ndk/28.1.13356709`.
+   - **r28b**: `28.1.13356709` (clang 19) from the same `HomuHomu833/android-ndk-custom` project (asset under tag `r28`), statically linked aarch64 musl tools; unpacks into `$ANDROID_HOME/ndk/28.1.13356709`. It is the closest version to r27c that still offers clang 19.
    - **r30**: downloads and verifies `android-ndk-r30-aarch64.tar.xz` from `lzhiyong/termux-ndk` and unpacks it into `$ANDROID_HOME/ndk/30.0.16248370` (clang 21). Its host tools are **dynamically linked against bionic** with the interpreter hardcoded to `/system/bin/linker64`, so they run on Android/Termux but not under proot or on a plain aarch64 Linux.
    - **r29**: lzhiyong deleted the asset when it published r30, so the URL now points at the `dwvwvvwvwb/android-ndk-aarch64` mirror of the identical archive (same SHA256); override with `CBN_NDK_TARBALL`/`CBN_NDK_URL` if needed.
 
@@ -410,7 +411,7 @@ Almost always anonymous rate limiting (60 requests/hour per IP). Set `GITHUB_TOK
 ## Acknowledgements
 
 · HomuHomu833/android-ndk-custom for the aarch64 musl NDK r27c build (and cyb3rdr4g0n17/AndroidIDEInstaller for pointing to it).
-· dwvwvvwvwb for the aarch64-host r28b NDK build and the r29 mirror.
+· dwvwvvwvwb for the r29 mirror.
 · lzhiyong for the Termux-compatible Android SDK package, and for the aarch64 NDK project.
 · The Cataclysm: Bright Nights development team.
 · The SDL_shadercross and glslang projects for the shader toolchain.
