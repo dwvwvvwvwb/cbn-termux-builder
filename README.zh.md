@@ -11,7 +11,7 @@
 - **一条命令完成** – 全新 Termux 粘贴一条命令即可；引导脚本会在缺少 `git` 时安装它，克隆本仓库并执行完整构建。
 - **源码版本管理** – 支持 `latest`（最新稳定版 `vX.Y.Z`）、`nightly`（最新日期标签 `YYYY-MM-DD`）、`experimental`（当前 `main` 分支）以及任意指定标签。
 - **区分 Flavor** – 稳定版/每夜版使用 CBN 的 `stable` flavor，`experimental` 使用 `experimental` flavor，与上游 CI 保持一致。
-- **自动配置** – 自动写入 `local.properties`（NDK 版本和 SDK 实际提供的 compileSdk；Termux SDK 只有 35/36 平台，而上游 CBN 默认 33）。
+- **自动配置** – 自动写入 `local.properties`（NDK 版本与 compileSdk 33，与上游 CBN 一致；构建器会安装 Google 官方 Platform 33）。
 - **可选 NDK** – `--ndk r27`（默认，与上游 CBN CI 完全一致的 `27.2.12479018`，clang 18，aarch64 musl 静态工具）、`r28b`（`28.1.13356709`，clang 19，同款 aarch64 musl 静态构建）、`r29`（clang 21，镜像下载）或 `r30`（lzhiyong 当前构建，clang 21，完整构建约快 15%）。
 - **Termux 上的着色器编译** – CBN 的 Android 构建需要用 `shadercross` 把 HLSL 编译为 SPIR-V。Termux 没有 `shadercross` 包（且其 DXC 仅提供 x86_64 二进制），因此构建器提供一个基于 `glslang` 的 `shadercross` 兼容包装脚本（`setup` 会安装 `glslang`）。如果你有真正的 `shadercross`，可用 `CBN_SHADERCROSS` 指定。
 - **不污染工作区的翻译编译** – 构建器自行用 `msgfmt` 把 `lang/po/*.po` 编译到 `lang/mo`，并传 `-Plocalize=false`，避免 Gradle 运行 `update_pot.sh`（需要 `xgettext` 且会改动受版本控制的文件）。上游仓库的 `lang/po` 里只有占位文件（发行版翻译通过 `just pull-po` 从 Transifex 拉取），所以直接克隆后默认只构建英文版；把 `.po` 文件放进 `lang/po` 即会自动编译。
@@ -29,7 +29,7 @@
 
 - Android 设备（建议 6GB+ 内存，15GB+ 可用存储）
 - Termux（推荐 [F-Droid 版](https://f-droid.org/packages/com.termux)）
-- 稳定的网络连接（首次运行约 600MB NDK/SDK 下载，另加 Gradle/AGP 依赖）
+- 稳定的网络连接（首次运行约 350MB NDK/SDK 下载，另加 Gradle/AGP 依赖）
 
 ## 快速开始
 
@@ -315,25 +315,25 @@ Cataclysm-BN 的 GitHub Actions 工作流固定使用一套桌面工具链，Ter
 | 组件 | 上游 CBN CI | 本构建器在 Termux 上 | 差异原因 |
 |---|---|---|---|
 | NDK | `27.2.12479018` | `27.2.12479018`（r27c，clang 18） | 版本与上游一致，来自社区 aarch64 musl 静态构建（`HomuHomu833/android-ndk-custom` 的 `r27` 标签）；仍可用 `--ndk` 切到 `r28b`/`r29`/`r30`。 |
-| CMake | `3.22.1` | Termux 的 `cmake`（要求 >= 3.22） | CBN 的 `jni/CMakeLists.txt` 只要求 CMake >= 3.22。`setup` 会把 Termux 的 `cmake`/`ninja` 软链接到 `$ANDROID_HOME/cmake/3.22.1/bin`——AGP 寻找默认 3.22.1 的位置。 |
-| Android Build-Tools | `30.0.3` | SDK 自带的 `37.0.0` | Termux SDK 压缩包只带 build-tools 37.0.0。`build` 会临时注入 `buildToolsVersion`，并用 SDK 自带的 aarch64 `aapt2` 覆盖 `-Pandroid.aapt2FromMavenOverride`，避免 AGP 去下载 x86_64 的 build-tools 30.0.3。 |
-| Android Platform / compileSdk | `33` | 已安装平台中 >=33 的最低版本（当前 SDK 为 35） | Termux SDK 只带 35/36 平台。AGP 7.4.2 会警告只测试到 33，但可以正常构建。如果你自己装了 platform 33，`config` 会自动选用。 |
+| CMake | `3.22.1` | Termux 的 `cmake`（要求 >= 3.22） | CBN 的 `jni/CMakeLists.txt` 只要求 CMake >= 3.22，3.22.1 只是 AGP 7.4.2 默认查找的目录名。`setup` 把 Termux 的 `cmake`/`ninja` 软链接到 `$ANDROID_HOME/cmake/3.22.1/bin`，无需真的安装 CMake 3.22.1。 |
+| Android Build-Tools | `30.0.3` | `30.0.3` | Google 只发布 x86_64 的 build-tools；`setup` 安装 `HomuHomu833/android-sdk-custom`（`30.0.3` 标签）重建的 aarch64 静态版 30.0.3。`build` 仍会固定 `buildToolsVersion`，并用该 aarch64 `aapt2` 覆盖 `-Pandroid.aapt2FromMavenOverride`。 |
+| Android Platform / compileSdk | `33` | `33` | `setup` 下载 Google 官方的 `platform-33_r02.zip`（android.jar 与架构无关）。`config` 优先选 platform 33；若缺少（例如旧 SDK 只有 35/36），则回退到已安装的 >=33 最低版本。 |
 | JDK | Adoptium 11 | Termux `openjdk-17` | Termux 打包的是 JDK 17；AGP 7.4.2 与 Gradle 7.5 都支持 JDK 17。 |
 | ABI | `arm64-v8a` | `arm64-v8a` | 与上游一致。 |
 
 ## 工作原理
 
 1. **引导** – `install.sh` 按需安装 git；若 `~/cbn-termux-builder` 已是本仓库的克隆则直接复用（不拉取），否则浅克隆，然后 exec 进入 `./scripts/cbn.sh`。
-2. **安装依赖（setup）** – 通过 `pkg` 安装 git、make、clang、curl、jq、xz-utils、gettext、openjdk-17、coreutils、which、cmake、ninja、ccache、7zip、unzip、zip、python、glslang。下载并校验 SDK（lzhiyong/termux-ndk，包含 platforms 35/36 与 build-tools 37.0.0）。NDK 有四种来源：
+2. **安装依赖（setup）** – 通过 `pkg` 安装 git、make、clang、curl、jq、xz-utils、gettext、openjdk-17、coreutils、which、cmake、ninja、ccache、7zip、unzip、zip、python、glslang。下载并校验 SDK 基础包（`HomuHomu833/android-sdk-custom` 的 `30.0.3` 标签：aarch64 静态工具，含 build-tools 30.0.3 与 platform-tools）以及 Google 官方 Platform 33 压缩包。已有 SDK 会就地补齐缺失的 build-tools 30.0.3 / platform 33。NDK 有四种来源：
 
    - **r27（默认）**：与上游 CBN CI 完全一致的 `27.2.12479018`（clang 18）。从 `HomuHomu833/android-ndk-custom`（`r27` 标签）下载 `android-ndk-r27c-aarch64-linux-musl.tar.xz`——静态链接的 aarch64 musl 工具链，可直接在 Termux 中运行——解包到 `$ANDROID_HOME/ndk/27.2.12479018`。其宿主工具位于 `prebuilt/linux-arm64`，同时有 `linux-x86_64` 软链接指向它。
    - **r28b**：同出自 `HomuHomu833/android-ndk-custom`（资产在 `r28` 标签下）的 `28.1.13356709`（clang 19），静态链接的 aarch64 musl 工具，解包到 `$ANDROID_HOME/ndk/28.1.13356709`；是与 r27c 版本最接近且升级到 clang 19 的选项。
    - **r30**：下载并校验 `lzhiyong/termux-ndk` 的 `android-ndk-r30-aarch64.tar.xz`，解包到 `$ANDROID_HOME/ndk/30.0.16248370`（clang 21）。其宿主工具**动态链接 bionic**，解释器写死为 `/system/bin/linker64`，只能在 Android/Termux 上运行，proot 或普通 aarch64 Linux 无法执行；
    - **r29**：lzhiyong 在发布 r30 时删除了该资源，现在 URL 指向 `dwvwvvwvwb/android-ndk-aarch64` 镜像（同一归档、同一 SHA256）；需要时可用 `CBN_NDK_TARBALL`/`CBN_NDK_URL` 覆盖。
 
-   通过 `override_ndkVersion` 让 Gradle 找到 NDK（不用已废弃的 `ndk.dir`）；并创建 SDK `cmake/3.22.1` 的 cmake/ninja 软链接（CBN 的 JNI CMakeLists 要求 >= 3.22）。
+   通过 `override_ndkVersion` 让 Gradle 找到 NDK（不用已废弃的 `ndk.dir`）；并创建 SDK `cmake/3.22.1` 下的 cmake/ninja 软链接（AGP 默认查找路径；CBN 的 JNI CMakeLists 要求 >= 3.22）。
 3. **配置（config）** – 先探测 `git ls-remote git@github.com:cataclysmbn/Cataclysm-BN.git`，可用则通过 SSH 浅克隆，否则 HTTPS；检出解析后的标签（`experimental` 则检出 `main`）。需要时从 `pass` 读取 `GITHUB_TOKEN`。写入 `android/local.properties`：`sdk.dir`、`override_ndkVersion`、`override_compileSdkVersion`、`j`。解析后的标签记录在 `~/.config/cbn-termux-builder/last_tag`，供构建和修补步骤使用。
-4. **构建（build）** – 自行把 `lang/po/*.po` 编译为 `lang/mo`。临时修改 `android/app/build.gradle.kts`（Kotlin DSL）：把 `buildToolsVersion` 固定为 SDK 里的 build-tools，并把 CBN 硬编码的 `/tmp/sqlite-amalgamation-*.zip` 下载路径改到 `$TMPDIR`（Android 没有 `/tmp`）。选择着色器编译器（`CBN_SHADERCROSS`、PATH 中真正的 `shadercross`，或 `scripts/cbn-shadercross.sh`——把 `shadercross ... -s hlsl -d spirv -t <stage> -o <out>` 转成 `glslangValidator -D -V --target-env vulkan1.0 -e main`）。执行 `./gradlew assembleStableRelease` 或 `assembleExperimentalRelease`，附带 `-Pandroid.aapt2FromMavenOverride`（SDK 自带的 aarch64 `aapt2`）、`-Pabi_arm_32=false -Pabi_arm_64=true`、`-Plocalize=false`、`-Pshadercross`、`-Pversion_header_path`，稳定版/每夜版额外传 `-Poverride_version=<tag>`。成功后定位 >1MB 的 APK，恢复临时修改的文件并发送通知。
+4. **构建（build）** – 自行把 `lang/po/*.po` 编译为 `lang/mo`。临时修改 `android/app/build.gradle.kts`（Kotlin DSL）：把 `buildToolsVersion` 固定为 30.0.3（缺失时回退到 SDK 里最新的 build-tools），并把 CBN 硬编码的 `/tmp/sqlite-amalgamation-*.zip` 下载路径改到 `$TMPDIR`（Android 没有 `/tmp`）。选择着色器编译器（`CBN_SHADERCROSS`、PATH 中真正的 `shadercross`，或 `scripts/cbn-shadercross.sh`——把 `shadercross ... -s hlsl -d spirv -t <stage> -o <out>` 转成 `glslangValidator -D -V --target-env vulkan1.0 -e main`）。执行 `./gradlew assembleStableRelease` 或 `assembleExperimentalRelease`，附带 `-Pandroid.aapt2FromMavenOverride`（SDK 里 aarch64 的 30.0.3 `aapt2`）、`-Pabi_arm_32=false -Pabi_arm_64=true`、`-Plocalize=false`、`-Pshadercross`、`-Pversion_header_path`，稳定版/每夜版额外传 `-Poverride_version=<tag>`。成功后定位 >1MB 的 APK，恢复临时修改的文件并发送通知。
 
 ## 故障排查
 
@@ -354,9 +354,9 @@ r27c 提供的是静态链接的 aarch64 musl 二进制，需要运行在 Androi
 mv $ANDROID_HOME/ndk/30.0.16248370/package.xml $ANDROID_HOME/ndk/30.0.16248370/package.xml.bak
 ```
 
-**Gradle 警告 compileSdk 35/36 未被 AGP 7.4.2 测试**
+**Gradle 警告 compileSdk 高于 AGP 7.4.2 测试过的 33**
 
-无害。上游 CBN 固定 compileSdk 33，但 Termux SDK 只带 35/36 平台，构建器会把 >=33 的最低可用平台写入 `local.properties`。AGP 会打印推荐升级的警告并正常构建。
+只有缺少 platform 33 时才会出现（例如使用旧版构建器准备过的 SDK）。运行 `./cbn.sh setup` 即可，它会安装 Google 官方 Platform 33，之后 `config` 会像上游 CBN 一样选用 33。
 
 **着色器编译失败 / "shadercross executable not found"**
 
@@ -388,7 +388,7 @@ CBN_NDK_TARBALL=~/my-ndk.tar.xz CBN_NDK_SHA256= ./cbn.sh setup --ndk r29
 
 **Gradle 尝试下载 build-tools 或 aapt2 报错**
 
-CBN 的 Gradle 插件默认使用 build-tools 30.0.3，而 Termux SDK 没有该版本。构建器会临时注入 `buildToolsVersion` 使用 SDK 的 build-tools（37.0.0），并传 `-Pandroid.aapt2FromMavenOverride`，让 Gradle 使用 SDK 自带的 aarch64 `aapt2`，避免下载 x86_64 版本。如果 SDK 缺少 build-tools，删除 `~/android-sdk` 后重新运行 `./cbn.sh setup`。
+`setup` 会安装 aarch64 版 build-tools 30.0.3 与 platform 33。构建器注入 `buildToolsVersion` 使用 30.0.3，并传 `-Pandroid.aapt2FromMavenOverride`，让 Gradle 使用 SDK 自带的 aarch64 `aapt2`，避免下载 x86_64 工具。如果缺少 build-tools 或 platform 33，重新运行 `./cbn.sh setup` 即可就地补齐，不会删除已有 SDK。
 
 **Java 版本不对**
 
@@ -408,9 +408,9 @@ CBN 的 Gradle 插件默认使用 build-tools 30.0.3，而 Termux SDK 没有该�
 
 ## 致谢
 
-· HomuHomu833/android-ndk-custom：aarch64 musl NDK r27c 构建（以及 cyb3rdr4g0n17/AndroidIDEInstaller 提供的线索）。
+· HomuHomu833：android-ndk-custom 的 aarch64 musl NDK r27c 构建（以及 cyb3rdr4g0n17/AndroidIDEInstaller 提供的线索），android-sdk-custom 的 aarch64 build-tools 30.0.3。
 · dwvwvvwvwb：r29 镜像。
-· lzhiyong：Termux 兼容的 Android SDK 包及 aarch64 NDK 项目。
+· lzhiyong：早期的 Termux 兼容 Android SDK 包及 aarch64 NDK 项目。
 · Cataclysm: Bright Nights 开发团队。
 · SDL_shadercross 与 glslang 项目提供的着色器工具链。
 

@@ -199,6 +199,23 @@ github_ssh_usable() {
 ANDROID_HOME="${ANDROID_HOME:-$HOME/android-sdk}"
 
 # ---------------------------------------------------------------------------
+# SDK components
+#
+# Upstream CBN sets override_compileSdkVersion=33 in android/gradle.properties,
+# and AGP 7.4.2's default build-tools is 30.0.3. The Termux-compatible SDK base
+# is HomuHomu833/android-sdk-custom tag 30.0.3 (aarch64 tools, statically linked
+# for Android), which ships build-tools 30.0.3 and platform-tools. The official
+# platform-33 zip supplies platforms/android-33 (android.jar is architecture-
+# independent); its archive unpacks to android-13/.
+# ---------------------------------------------------------------------------
+CBN_PLATFORM_VERSION="33"
+CBN_BUILD_TOOLS_VERSION="30.0.3"
+CBN_SDK_URL="https://github.com/HomuHomu833/android-sdk-custom/releases/download/30.0.3/android-sdk-aarch64-linux-android.tar.xz"
+CBN_SDK_SHA256="110ae21fb1d4679d63ef49ce7761bdc0bbe55095d7fc6e2f819a58415d619b84"
+CBN_PLATFORM_URL="https://dl.google.com/android/repository/platform-33_r02.zip"
+CBN_PLATFORM_SHA256="f851b13fe89f8510a1250df5e8593e86176b2428f4f3cbe0e304a85818c07bc8"
+
+# ---------------------------------------------------------------------------
 # NDK selection
 #
 #   r27 (default)  - the exact NDK upstream CBN's workflows pin (27.2.12479018,
@@ -378,6 +395,72 @@ verify_checksum_and_retry() {
     return 1
 }
 
+# Make sure build-tools 30.0.3 is available. A fresh setup gets it from the
+# Homu SDK base; older SDKs (e.g. lzhiyong's, which only ships 37.0.0) fetch the
+# Homu archive and extract just the build-tools directory.
+ensure_sdk_build_tools() {
+    local bt_dir="$ANDROID_HOME/build-tools/$CBN_BUILD_TOOLS_VERSION"
+    if [ -x "$bt_dir/aapt2" ]; then
+        return 0
+    fi
+    log_info "Installing Android SDK Build-Tools %s..." "$CBN_BUILD_TOOLS_VERSION"
+    local sdk_file="sdk.tar.xz"
+    if ! verify_checksum_and_retry "$sdk_file" "$CBN_SDK_SHA256" "$CBN_SDK_URL"; then
+        log_error "SDK download or checksum failed"
+        return 1
+    fi
+    local tmp_dir
+    tmp_dir=$(mktemp -d "$ANDROID_HOME/.sdk-extract.XXXXXX") || return 1
+    if ! tar -xf "$sdk_file" -C "$tmp_dir" "android-sdk/build-tools/$CBN_BUILD_TOOLS_VERSION"; then
+        rm -rf "$tmp_dir"
+        log_error "SDK extraction failed: build-tools directory not found"
+        return 1
+    fi
+    mkdir -p "$ANDROID_HOME/build-tools"
+    rm -rf "$bt_dir"
+    mv "$tmp_dir/android-sdk/build-tools/$CBN_BUILD_TOOLS_VERSION" "$bt_dir"
+    rm -rf "$tmp_dir" "$sdk_file"
+}
+
+# Make sure platform 33 is installed. The zip is architecture-independent, so
+# the official Google archive works unchanged on Termux.
+ensure_sdk_platform() {
+    local pdir="$ANDROID_HOME/platforms/android-$CBN_PLATFORM_VERSION"
+    if [ -f "$pdir/android.jar" ]; then
+        return 0
+    fi
+    log_info "Downloading Android SDK Platform %s..." "$CBN_PLATFORM_VERSION"
+    local zip_file="platform-$CBN_PLATFORM_VERSION.zip"
+    if ! verify_checksum_and_retry "$zip_file" "$CBN_PLATFORM_SHA256" "$CBN_PLATFORM_URL"; then
+        log_error "SDK download or checksum failed"
+        return 1
+    fi
+    log_info "Extracting Android SDK Platform %s..." "$CBN_PLATFORM_VERSION"
+    mkdir -p "$ANDROID_HOME/platforms"
+    local tmp_dir
+    tmp_dir=$(mktemp -d "$ANDROID_HOME/platforms/.platform-extract.XXXXXX") || return 1
+    if ! unzip -q "$zip_file" -d "$tmp_dir"; then
+        rm -rf "$tmp_dir"
+        log_error "Platform extraction failed"
+        return 1
+    fi
+    local src="" cand
+    for cand in "$tmp_dir"/*; do
+        if [ -f "$cand/android.jar" ]; then
+            src="$cand"
+            break
+        fi
+    done
+    if [ -z "$src" ]; then
+        rm -rf "$tmp_dir"
+        log_error "Platform archive does not contain android.jar"
+        return 1
+    fi
+    rm -rf "$pdir"
+    mv "$src" "$pdir"
+    rm -rf "$tmp_dir" "$zip_file"
+}
+
 # Read the NDK's own Pkg.Revision (e.g. 28.1.13356709)
 ndk_revision() {
     local ndk_dir="$1"
@@ -432,6 +515,11 @@ find_build_tools_version() {
         log_error "SDK build-tools directory does not exist: %s" "$build_tools_dir"
         return 1
     fi
+    if [ -d "$build_tools_dir/$CBN_BUILD_TOOLS_VERSION" ] && \
+       [ -f "$build_tools_dir/$CBN_BUILD_TOOLS_VERSION/aapt2" ]; then
+        printf "%s\n" "$CBN_BUILD_TOOLS_VERSION"
+        return 0
+    fi
     local versions=()
     for d in "$build_tools_dir"/*/; do
         if [ -f "${d}aapt2" ]; then
@@ -445,15 +533,18 @@ find_build_tools_version() {
     printf "%s\n" "${versions[@]}" | sort -V | tail -1
 }
 
-# Cataclysm-BN builds with AGP 7.4.2, which was tested up to compileSdk 33.
-# The Termux SDK only ships recent platforms (35/36), so pick the lowest
-# installed platform >= 33 (closest to what upstream targets) and fall back to
-# the highest available one.
+# Prefer platform 33, which is what upstream CBN's android/gradle.properties
+# pins. If only other platforms are installed (e.g. an older SDK with 35/36),
+# pick the lowest >= 33 and fall back to the highest available one.
 find_platform_version() {
     local platforms_dir="$ANDROID_HOME/platforms"
     if [ ! -d "$platforms_dir" ]; then
         log_error "SDK platforms directory does not exist: %s" "$platforms_dir"
         return 1
+    fi
+    if [ -f "$platforms_dir/android-$CBN_PLATFORM_VERSION/android.jar" ]; then
+        printf "%s\n" "$CBN_PLATFORM_VERSION"
+        return 0
     fi
     local versions=()
     for d in "$platforms_dir"/android-*/; do
@@ -472,10 +563,13 @@ find_platform_version() {
     printf '%s\n' "$chosen"
 }
 
-# Setup symlinks for cmake and ninja required by SDK
+# Setup symlinks for cmake and ninja required by SDK.
+# 3.22.1 is only AGP 7.4.2's default CMake directory (and CBN's jni/CMakeLists
+# requires >= 3.22), so linking Termux's current cmake there is enough; there
+# is no need to match an actual CMake 3.22.1 binary.
 setup_cmake_ninja_symlinks() {
     local sdk_cmake_dir="$ANDROID_HOME/cmake"
-    local target_version="3.22.1"          # Cataclysm-BN's jni CMakeLists requires >= 3.22
+    local target_version="3.22.1"
     local target_bin_dir="$sdk_cmake_dir/$target_version/bin"
 
     # Check if cmake and ninja are available in Termux

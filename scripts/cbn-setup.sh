@@ -5,8 +5,9 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$SCRIPT_DIR/cbn-common.sh"
 
 # NDK_SHA256 / NDK_URL / NDK_VERSION / ANDROID_NDK_HOME come from
-# set_ndk() in cbn-common.sh (choice: --ndk r28b|r29|r30, default r28b).
-SDK_SHA256="8a23d2a10897ad74e34e10d7d2647ed450fad194d622b8b46e1ebd44557171ad"
+# set_ndk() in cbn-common.sh (choice: --ndk r27|r28b|r29|r30, default r27).
+# SDK URLs, checksums and the preferred platform/build-tools versions live in
+# cbn-common.sh as well.
 
 YES_MODE=false
 while [ $# -gt 0 ]; do
@@ -47,12 +48,11 @@ retry_command "pkg install -y" git make clang curl jq xz-utils gettext openjdk-1
 log_step "Checking NDK and SDK..."
 
 SDK_FILE="sdk.tar.xz"
-SDK_URL="https://github.com/lzhiyong/termux-ndk/releases/download/android-sdk/android-sdk-aarch64.tar.xz"
 if [ -n "$ANDROID_HOME" ] && [ -d "$ANDROID_HOME" ] && [ -d "$ANDROID_HOME/build-tools" ]; then
     log_info "SDK already exists %s" "$ANDROID_HOME"
 else
     log_info "Downloading SDK..."
-    if ! verify_checksum_and_retry "$SDK_FILE" "$SDK_SHA256" "$SDK_URL"; then
+    if ! verify_checksum_and_retry "$SDK_FILE" "$CBN_SDK_SHA256" "$CBN_SDK_URL"; then
         log_error "SDK download or checksum failed"
         exit 1
     fi
@@ -67,12 +67,19 @@ else
     rm "$SDK_FILE"
 fi
 
+# Upstream CBN compiles against platform 33 and AGP 7.4.2 defaults to
+# build-tools 30.0.3. Fresh SDKs already carry build-tools 30.0.3; older ones
+# (e.g. lzhiyong's, which only has 37.0.0 and platforms 35/36) are upgraded in
+# place, adding only the missing components.
+ensure_sdk_build_tools || exit 1
+ensure_sdk_platform || exit 1
+
 # The NDK is installed straight into the SDK standard location:
 # $ANDROID_HOME/ndk/<version>. local.properties omits ndk.dir; Gradle finds
 # the NDK through override_ndkVersion.
 #
-# lzhiyong's SDK package does NOT bundle an NDK — r28b, r29, and r30 all have
-# to be downloaded separately. The differences between them:
+# The SDK packages used here do NOT bundle an NDK — r27c, r28b, r29, and r30
+# all have to be downloaded separately. The differences between them:
 #   - r27 (HomuHomu833, musl static): binaries under prebuilt/linux-arm64,
 #     with linux-x86_64 symlinked to it (and the CMake toolchain picks
 #     linux-arm64 on an aarch64 host).

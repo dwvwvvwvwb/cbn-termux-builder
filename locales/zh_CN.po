@@ -314,6 +314,27 @@ msgstr "SHA256 校验失败，删除损坏文件..."
 msgid "Re-downloading (%s/%s)..."
 msgstr "重新下载 (%s/%s)..."
 
+msgid "Installing Android SDK Build-Tools %s..."
+msgstr "正在安装 Android SDK Build-Tools %s..."
+
+msgid "SDK download or checksum failed"
+msgstr "SDK 下载或校验失败"
+
+msgid "SDK extraction failed: build-tools directory not found"
+msgstr "SDK 解压后未找到 build-tools 目录，可能解压失败"
+
+msgid "Downloading Android SDK Platform %s..."
+msgstr "正在下载 Android SDK Platform %s..."
+
+msgid "Extracting Android SDK Platform %s..."
+msgstr "正在解压 Android SDK Platform %s..."
+
+msgid "Platform extraction failed"
+msgstr "Android SDK Platform 解压失败"
+
+msgid "Platform archive does not contain android.jar"
+msgstr "Platform 压缩包里没有 android.jar"
+
 #. NDK clang++ symlink repair; %s is the full binary path
 msgid "Fixed %s"
 msgstr "已修复 %s"
@@ -665,14 +686,8 @@ msgstr "SDK 已存在：%s"
 msgid "Downloading SDK..."
 msgstr "下载 SDK..."
 
-msgid "SDK download or checksum failed"
-msgstr "SDK 下载或校验失败"
-
 msgid "Extracting SDK..."
 msgstr "解压 SDK..."
-
-msgid "SDK extraction failed: build-tools directory not found"
-msgstr "SDK 解压后未找到 build-tools 目录，可能解压失败"
 
 msgid "NDK already exists %s"
 msgstr "NDK 已存在：%s"
