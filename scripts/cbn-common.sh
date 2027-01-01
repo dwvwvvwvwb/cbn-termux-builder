@@ -201,17 +201,23 @@ ANDROID_HOME="${ANDROID_HOME:-$HOME/android-sdk}"
 # ---------------------------------------------------------------------------
 # SDK components
 #
-# Upstream CBN sets override_compileSdkVersion=33 in android/gradle.properties,
-# and AGP 7.4.2's default build-tools is 30.0.3. The Termux-compatible SDK base
-# is HomuHomu833/android-sdk-custom tag 30.0.3 (aarch64 tools, statically linked
-# for Android), which ships build-tools 30.0.3 and platform-tools. The official
-# platform-33 zip supplies platforms/android-33 (android.jar is architecture-
-# independent); its archive unpacks to android-13/.
+# Upstream CBN sets override_compileSdkVersion=33 in android/gradle.properties.
+# AGP 7.4.2's default build-tools is 30.0.3, but that version's aapt2 predates
+# the --source-path flag, which AGP 7.4.2 always passes to `aapt2 compile`
+# (upstream CI runs on x86_64 and gets a matching aapt2 from Maven; Maven has
+# no Termux-compatible build). The aarch64 SDK here therefore uses build-tools
+# 37.0.0, whose statically linked aapt2 supports --source-path. The platform
+# stays at 33.
+#
+# The SDK base is HomuHomu833/android-sdk-custom tag 37.0.0 (aarch64 tools,
+# statically linked for Android), which ships build-tools 37.0.0 and
+# platform-tools. The official platform-33 zip supplies platforms/android-33
+# (android.jar is architecture-independent); its archive unpacks to android-13/.
 # ---------------------------------------------------------------------------
 CBN_PLATFORM_VERSION="33"
-CBN_BUILD_TOOLS_VERSION="30.0.3"
-CBN_SDK_URL="https://github.com/HomuHomu833/android-sdk-custom/releases/download/30.0.3/android-sdk-aarch64-linux-android.tar.xz"
-CBN_SDK_SHA256="110ae21fb1d4679d63ef49ce7761bdc0bbe55095d7fc6e2f819a58415d619b84"
+CBN_BUILD_TOOLS_VERSION="37.0.0"
+CBN_SDK_URL="https://github.com/HomuHomu833/android-sdk-custom/releases/download/37.0.0/android-sdk-aarch64-linux-android.tar.xz"
+CBN_SDK_SHA256="b484e5bfe51f22dca25b93286151cea5256177debdafc28b9e3977d88857cb98"
 CBN_PLATFORM_URL="https://dl.google.com/android/repository/platform-33_r02.zip"
 CBN_PLATFORM_SHA256="f851b13fe89f8510a1250df5e8593e86176b2428f4f3cbe0e304a85818c07bc8"
 
@@ -395,14 +401,29 @@ verify_checksum_and_retry() {
     return 1
 }
 
-# Make sure build-tools 30.0.3 is available. A fresh setup gets it from the
-# Homu SDK base; older SDKs (e.g. lzhiyong's, which only ships 37.0.0) fetch the
-# Homu archive and extract just the build-tools directory.
+# True when aapt2 accepts --source-path, which AGP 7.4.2 always passes to
+# `aapt2 compile`. build-tools 30.0.3's aapt2 predates the flag.
+aapt2_supports_source_path() {
+    local aapt2="$1"
+    [ -x "$aapt2" ] || return 1
+    "$aapt2" compile --help 2>&1 | grep -q -- '--source-path'
+}
+
+# Make sure the SDK has a build-tools aapt2 usable by AGP 7.4.2. A fresh SDK
+# base already carries 37.0.0; an older SDK that only has 30.0.3 (whose aapt2
+# rejects --source-path) fetches the Homu 37.0.0 archive and extracts just the
+# build-tools directory.
 ensure_sdk_build_tools() {
-    local bt_dir="$ANDROID_HOME/build-tools/$CBN_BUILD_TOOLS_VERSION"
-    if [ -x "$bt_dir/aapt2" ]; then
-        return 0
+    local build_tools_dir="$ANDROID_HOME/build-tools"
+    if [ -d "$build_tools_dir" ]; then
+        local d
+        for d in "$build_tools_dir"/*/; do
+            if aapt2_supports_source_path "${d}aapt2"; then
+                return 0
+            fi
+        done
     fi
+    local bt_dir="$build_tools_dir/$CBN_BUILD_TOOLS_VERSION"
     log_info "Installing Android SDK Build-Tools %s..." "$CBN_BUILD_TOOLS_VERSION"
     local sdk_file="sdk.tar.xz"
     if ! verify_checksum_and_retry "$sdk_file" "$CBN_SDK_SHA256" "$CBN_SDK_URL"; then
@@ -515,12 +536,8 @@ find_build_tools_version() {
         log_error "SDK build-tools directory does not exist: %s" "$build_tools_dir"
         return 1
     fi
-    if [ -d "$build_tools_dir/$CBN_BUILD_TOOLS_VERSION" ] && \
-       [ -f "$build_tools_dir/$CBN_BUILD_TOOLS_VERSION/aapt2" ]; then
-        printf "%s\n" "$CBN_BUILD_TOOLS_VERSION"
-        return 0
-    fi
     local versions=()
+    local d
     for d in "$build_tools_dir"/*/; do
         if [ -f "${d}aapt2" ]; then
             versions+=("$(basename "$d")")
@@ -530,7 +547,15 @@ find_build_tools_version() {
         log_error "No build-tools directory containing aapt2 found"
         return 1
     fi
-    printf "%s\n" "${versions[@]}" | sort -V | tail -1
+    local v
+    while IFS= read -r v; do
+        if aapt2_supports_source_path "$build_tools_dir/$v/aapt2"; then
+            printf "%s\n" "$v"
+            return 0
+        fi
+    done < <(printf "%s\n" "${versions[@]}" | sort -Vr)
+    log_error "No build-tools aapt2 supports --source-path (AGP 7.4.2 requires it); rerun setup"
+    return 1
 }
 
 # Prefer platform 33, which is what upstream CBN's android/gradle.properties

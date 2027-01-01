@@ -356,6 +356,9 @@ msgstr "SDK build-tools 目录不存在：%s"
 msgid "No build-tools directory containing aapt2 found"
 msgstr "未找到包含 aapt2 的 build-tools 目录"
 
+msgid "No build-tools aapt2 supports --source-path (AGP 7.4.2 requires it); rerun setup"
+msgstr "没有支持 --source-path 的 build-tools aapt2（AGP 7.4.2 需要该选项），请重新运行 setup"
+
 #. %s = SDK platforms directory path
 msgid "SDK platforms directory does not exist: %s"
 msgstr "SDK platforms 目录不存在：%s"

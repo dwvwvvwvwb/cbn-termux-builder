@@ -29,7 +29,7 @@ The script handles everything automatically: installing dependencies, downloadin
 
 - An Android device (6GB+ RAM recommended, 15GB+ free storage)
 - Termux (the [F-Droid version](https://f-droid.org/packages/com.termux) is recommended)
-- A stable network connection (~350MB NDK/SDK download on first run, plus Gradle/AGP dependencies)
+- A stable network connection (~340MB NDK/SDK download on first run, plus Gradle/AGP dependencies)
 
 ## Quick Start
 
@@ -319,7 +319,7 @@ Cataclysm-BN's GitHub Actions workflows pin a desktop toolchain that is not ship
 |---|---|---|---|
 | NDK | `27.2.12479018` | `27.2.12479018` (r27c, clang 18) | Same version, fetched from the community aarch64 musl static build (`HomuHomu833/android-ndk-custom`, tag `r27`). `r28b`/`r29`/`r30` remain available via `--ndk`. |
 | CMake | `3.22.1` | Termux `cmake` (requires >= 3.22) | CBN's `jni/CMakeLists.txt` only requires CMake >= 3.22, and 3.22.1 is merely AGP 7.4.2's default lookup path. `setup` symlinks Termux's `cmake`/`ninja` into `$ANDROID_HOME/cmake/3.22.1/bin`, so there is no need to install an actual CMake 3.22.1. |
-| Android Build-Tools | `30.0.3` | `30.0.3` | Google only publishes x86_64 build-tools; `setup` installs the aarch64 static rebuild of 30.0.3 from `HomuHomu833/android-sdk-custom` (tag `30.0.3`). `build` still pins `buildToolsVersion` and passes `-Pandroid.aapt2FromMavenOverride` with that aarch64 `aapt2`. |
+| Android Build-Tools | `30.0.3` | `37.0.0` | Google only publishes x86_64 build-tools; `setup` installs the aarch64 static rebuild from `HomuHomu833/android-sdk-custom` (tag `37.0.0`). Upstream CI can use 30.0.3 because AGP 7.4.2 downloads its own aapt2 (7.4.2) from Maven; that binary is x86_64, and 30.0.3's aapt2 rejects the `--source-path` flag AGP always passes. The statically linked aarch64 aapt2 in 37.0.0 supports it. `build` pins `buildToolsVersion` and passes `-Pandroid.aapt2FromMavenOverride` with that aapt2. |
 | Android Platform / compileSdk | `33` | `33` | `setup` downloads Google's official `platform-33_r02.zip` (android.jar is architecture-independent). `config` prefers platform 33; if it is absent (older SDKs with only 35/36), it falls back to the lowest installed platform >= 33. |
 | JDK | Adoptium 11 | Termux `openjdk-17` | Termux packages JDK 17. AGP 7.4.2 and Gradle 7.5 both support JDK 17. |
 | ABI | `arm64-v8a` | `arm64-v8a` | Same as upstream. |
@@ -327,7 +327,7 @@ Cataclysm-BN's GitHub Actions workflows pin a desktop toolchain that is not ship
 ## How It Works
 
 1. **Bootstrap** – `install.sh` installs git if missing, reuses an existing checkout of this repository at `~/cbn-termux-builder` when present (no pull), or shallow-clones it otherwise, then execs into `./scripts/cbn.sh`.
-2. **Setup** – Installs git, make, clang, curl, jq, xz-utils, gettext, openjdk-17, coreutils, which, cmake, ninja, ccache, 7zip, unzip, zip, python, and glslang via `pkg`. Downloads and verifies the SDK base (`HomuHomu833/android-sdk-custom` tag `30.0.3`: aarch64 static tools, build-tools 30.0.3 and platform-tools) and Google's official Platform 33 archive. Existing SDKs are upgraded in place by adding whichever of build-tools 30.0.3 / platform 33 is missing. The NDK has four sources:
+2. **Setup** – Installs git, make, clang, curl, jq, xz-utils, gettext, openjdk-17, coreutils, which, cmake, ninja, ccache, 7zip, unzip, zip, python, and glslang via `pkg`. Downloads and verifies the SDK base (`HomuHomu833/android-sdk-custom` tag `37.0.0`: aarch64 static tools, build-tools 37.0.0 and platform-tools) and Google's official Platform 33 archive. Existing SDKs are upgraded in place: build-tools 37.0.0 is added when no installed aapt2 supports `--source-path`, and platform 33 when missing. The NDK has four sources:
 
    - **r27 (default)**: upstream CBN CI's exact pin, `27.2.12479018` (clang 18). Downloads `android-ndk-r27c-aarch64-linux-musl.tar.xz` from `HomuHomu833/android-ndk-custom` (tag `r27`), a statically linked aarch64 musl toolchain that runs on Termux, and unpacks it into `$ANDROID_HOME/ndk/27.2.12479018`. Its host tools live under `prebuilt/linux-arm64`, with `linux-x86_64` symlinked to it.
    - **r28b**: `28.1.13356709` (clang 19) from the same `HomuHomu833/android-ndk-custom` project (asset under tag `r28`), statically linked aarch64 musl tools; unpacks into `$ANDROID_HOME/ndk/28.1.13356709`. It is the closest version to r27c that still offers clang 19.
@@ -336,7 +336,7 @@ Cataclysm-BN's GitHub Actions workflows pin a desktop toolchain that is not ship
 
    Gradle resolves the NDK through `override_ndkVersion` instead of the deprecated `ndk.dir`. Creates cmake/ninja symlinks under SDK CMake `3.22.1` (AGP's default lookup path; CBN's JNI CMakeLists requires >= 3.22).
 3. **Configure** – Shallow-clones Cataclysm-BN over SSH when `git ls-remote git@github.com:cataclysmbn/Cataclysm-BN.git` succeeds, falling back to HTTPS, and checks out the resolved tag (or `main` for `experimental`). Resolves `GITHUB_TOKEN` from `pass` when unset. Writes `android/local.properties` with `sdk.dir`, `override_ndkVersion`, `override_compileSdkVersion`, and `j`. Records the resolved tag in `~/.config/cbn-termux-builder/last_tag` for the build and patch steps.
-4. **Build** – Compiles `lang/po/*.po` into `lang/mo` itself. Temporarily patches `android/app/build.gradle.kts` (Kotlin DSL) to pin `buildToolsVersion` to 30.0.3 (falling back to the newest installed build-tools if needed) and to redirect CBN's hardcoded `/tmp/sqlite-amalgamation-*.zip` download to `$TMPDIR` (Android has no `/tmp`). Chooses the shader compiler (`CBN_SHADERCROSS`, a real `shadercross` on PATH, or `scripts/cbn-shadercross.sh`, which translates the `shadercross ... -s hlsl -d spirv -t <stage> -o <out>` call into `glslangValidator -D -V --target-env vulkan1.0 -e main`). Runs `./gradlew assembleStableRelease` or `assembleExperimentalRelease` with `-Pandroid.aapt2FromMavenOverride` (the SDK's aarch64 30.0.3 `aapt2`), `-Pabi_arm_32=false -Pabi_arm_64=true`, `-Plocalize=false`, `-Pshadercross`, `-Pversion_header_path`, and (for stable/nightly) `-Poverride_version=<tag>`. On success, locates the APK (>1MB), restores the patched checkout files, and sends a notification.
+4. **Build** – Compiles `lang/po/*.po` into `lang/mo` itself. Temporarily patches `android/app/build.gradle.kts` (Kotlin DSL) to pin `buildToolsVersion` to the newest installed build-tools whose aapt2 supports `--source-path` (37.0.0) and to redirect CBN's hardcoded `/tmp/sqlite-amalgamation-*.zip` download to `$TMPDIR` (Android has no `/tmp`). Chooses the shader compiler (`CBN_SHADERCROSS`, a real `shadercross` on PATH, or `scripts/cbn-shadercross.sh`, which translates the `shadercross ... -s hlsl -d spirv -t <stage> -o <out>` call into `glslangValidator -D -V --target-env vulkan1.0 -e main`). Runs `./gradlew assembleStableRelease` or `assembleExperimentalRelease` with `-Pandroid.aapt2FromMavenOverride` (the SDK's aarch64 37.0.0 `aapt2`), `-Pabi_arm_32=false -Pabi_arm_64=true`, `-Plocalize=false`, `-Pshadercross`, `-Pversion_header_path`, and (for stable/nightly) `-Poverride_version=<tag>`. On success, locates the APK (>1MB), restores the patched checkout files, and sends a notification.
 
 ## Troubleshooting
 
@@ -390,7 +390,7 @@ CBN_NDK_TARBALL=~/my-ndk.tar.xz CBN_NDK_SHA256= ./cbn.sh setup --ndk r29
 
 **Gradle tries to download build-tools or aapt2 fails**
 
-`setup` installs the aarch64 build-tools 30.0.3 and platform 33. The builder injects `buildToolsVersion` for 30.0.3 and passes `-Pandroid.aapt2FromMavenOverride` so Gradle uses the SDK's aarch64 `aapt2` instead of downloading x86_64 tools. If build-tools or platform 33 is missing, rerun `./cbn.sh setup` — it adds missing components without deleting the existing SDK.
+`setup` installs the aarch64 build-tools 37.0.0 and platform 33. The builder injects `buildToolsVersion` (choosing the newest build-tools whose aapt2 supports `--source-path`) and passes `-Pandroid.aapt2FromMavenOverride` so Gradle uses the SDK's aarch64 `aapt2` instead of downloading x86_64 tools. If no usable build-tools or platform 33 is present, rerun `./cbn.sh setup` — it adds missing components without deleting the existing SDK.
 
 **Wrong Java version**
 
@@ -410,7 +410,7 @@ Almost always anonymous rate limiting (60 requests/hour per IP). Set `GITHUB_TOK
 
 ## Acknowledgements
 
-· HomuHomu833/android-ndk-custom for the aarch64 musl NDK r27c build (and cyb3rdr4g0n17/AndroidIDEInstaller for pointing to it), and android-sdk-custom for the aarch64 build-tools 30.0.3.
+· HomuHomu833/android-ndk-custom for the aarch64 musl NDK r27c build (and cyb3rdr4g0n17/AndroidIDEInstaller for pointing to it), and android-sdk-custom for the aarch64 build-tools 37.0.0.
 · dwvwvvwvwb for the r29 mirror.
 · lzhiyong for the earlier Termux-compatible Android SDK package, and for the aarch64 NDK project.
 · The Cataclysm: Bright Nights development team.

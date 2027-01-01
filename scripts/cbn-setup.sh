@@ -67,10 +67,10 @@ else
     rm "$SDK_FILE"
 fi
 
-# Upstream CBN compiles against platform 33 and AGP 7.4.2 defaults to
-# build-tools 30.0.3. Fresh SDKs already carry build-tools 30.0.3; older ones
-# (e.g. lzhiyong's, which only has 37.0.0 and platforms 35/36) are upgraded in
-# place, adding only the missing components.
+# Upstream CBN compiles against platform 33. AGP 7.4.2 requires an aapt2 that
+# accepts --source-path (build-tools 30.0.3's predates the flag), so the SDK's
+# build-tools 37.0.0 is used instead; older SDKs without a usable aapt2 are
+# upgraded in place, adding only the missing components.
 ensure_sdk_build_tools || exit 1
 ensure_sdk_platform || exit 1
 

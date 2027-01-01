@@ -457,9 +457,9 @@ build_android_core() {
     # Cataclysm-BN's Android build uses the Kotlin DSL (app/build.gradle.kts).
     # Two upstream defaults assume a normal Linux host and need a temporary
     # patch on Termux:
-    #   1. AGP 7.4.2 defaults to build-tools 30.0.3; setup installs it, but pin
-    #      it explicitly (find_build_tools_version prefers 30.0.3) so an SDK
-    #      that only has 37.0.0 still builds.
+    #   1. AGP 7.4.2 defaults to build-tools 30.0.3, whose aapt2 rejects the
+    #      --source-path flag AGP passes; pin buildToolsVersion to the newest
+    #      build-tools whose aapt2 supports it (find_build_tools_version).
     #   2. The SQLite download task writes to hardcoded /tmp, which does not
     #      exist on Android; point it at $TMPDIR instead.
     # A copy of the original is kept as .cbnbak and restored on exit.
