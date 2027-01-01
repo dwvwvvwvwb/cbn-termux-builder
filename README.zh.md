@@ -110,7 +110,7 @@ bash -c "$(curl -fsSL .../install.sh)" setup --yes
   GITHUB_TOKEN    可选的 GitHub 个人访问令牌
 ```
 
-说明：`latest` 通过 GitHub Releases API（`/releases/latest`）解析；`nightly` 通过 `git ls-remote` 读取仓库标签；`experimental` 跟踪 `main` 分支。
+说明：`latest` 通过 GitHub Releases API（`/releases/latest`）解析；`nightly` 读取 GitHub 的 tags Atom 源（最近 10 个标签，约 12 KB，不受 API 限流），源格式变化时回退到 `git ls-remote`；`experimental` 跟踪 `main` 分支。
 
 ## 语言
 
@@ -400,7 +400,7 @@ CBN_NDK_TARBALL=~/my-ndk.tar.xz CBN_NDK_SHA256= ./cbn.sh setup --ndk r29
 
 **解析最新标签时遇到 HTTP 403**
 
-几乎都是匿名限流（每 IP 每小时 60 次）。按上文 "GitHub 令牌" 设置 `GITHUB_TOKEN`。`nightly` 和显式标签不走该 API。日志会打印 API 响应体（Bad credentials、API rate limit exceeded 等），便于区分认证失败与限流。
+几乎都是匿名限流（每 IP 每小时 60 次）。按上文 "GitHub 令牌" 设置 `GITHUB_TOKEN`。`nightly`（Atom 源）和显式标签不走该 API。日志会打印 API 响应体（Bad credentials、API rate limit exceeded 等），便于区分认证失败与限流。
 
 **已经有 SSH 密钥却仍走 HTTPS**
 

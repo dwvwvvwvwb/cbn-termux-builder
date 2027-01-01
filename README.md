@@ -110,7 +110,7 @@ Environment variables:
   GITHUB_TOKEN    Optional GitHub Personal Access Token (see "GitHub Token" below)
 ```
 
-Note: `latest` resolves through the GitHub Releases API (`/releases/latest`), `nightly` uses `git ls-remote` on the repository tags, and `experimental` tracks `main`.
+Note: `latest` resolves through the GitHub Releases API (`/releases/latest`), `nightly` reads GitHub's tags Atom feed (the 10 newest tags, ~12 KB, no API rate limit) and falls back to `git ls-remote` if the feed changes, and `experimental` tracks `main`.
 
 ## Language
 
@@ -402,7 +402,7 @@ Clean old build artifacts and logs: `rm -rf ~/Cataclysm-BN ~/android-sdk ~/.cbn_
 
 **HTTP 403 when fetching the latest tag**
 
-Almost always anonymous rate limiting (60 requests/hour per IP). Set `GITHUB_TOKEN` as described in "GitHub Token" above. `nightly` and explicit tags do not use the API. The API response body (Bad credentials, API rate limit exceeded, etc.) is printed in the logs to help distinguish authentication failures from rate limiting.
+Almost always anonymous rate limiting (60 requests/hour per IP). Set `GITHUB_TOKEN` as described in "GitHub Token" above. `nightly` (Atom feed) and explicit tags do not use the API. The API response body (Bad credentials, API rate limit exceeded, etc.) is printed in the logs to help distinguish authentication failures from rate limiting.
 
 **HTTPS is used even though I have an SSH key**
 

@@ -397,8 +397,14 @@ msgstr "其他网络错误喵~"
 msgid "Fetching latest nightly tag..."
 msgstr "正在获取最新的每夜版标签喵..."
 
+msgid "curl is required"
+msgstr "需要 curl 命令喵~"
+
 msgid "git is required"
 msgstr "需要 git 喵"
+
+msgid "Tag feed returned no nightly tags; falling back to git ls-remote"
+msgstr "标签 Atom 源里没有日期标签喵，回退到 git ls-remote 喵~"
 
 msgid "Failed to resolve the latest nightly tag"
 msgstr "解析最新每夜版标签失败了喵"
@@ -412,9 +418,6 @@ msgstr "正在从分支 %s 构建 experimental 变体喵"
 # --- cdda-config.sh ---
 msgid "Fetching latest release tag..."
 msgstr "获取最新发布标签中喵..."
-
-msgid "curl is required"
-msgstr "需要 curl 命令喵~"
 
 msgid "jq is required"
 msgstr "需要 jq 命令喵~"

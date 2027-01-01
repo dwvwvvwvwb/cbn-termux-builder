@@ -27,9 +27,22 @@ CLONE_REF="$TAG"
 
 if [ "$TAG" = "nightly" ]; then
     log_step "Fetching latest nightly tag..."
+    command -v curl &>/dev/null || { log_error "curl is required"; exit 1; }
     command -v git &>/dev/null || { log_error "git is required"; exit 1; }
-    nightly_tags="$(git ls-remote --tags --refs "https://github.com/${CBN_BASE_REPO}.git" 2>/dev/null \
-        | sed 's#.*refs/tags/##' | grep -E '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' | sort || true)"
+
+    # GitHub's Atom feed lists only the 10 newest tags (newest first), ~12 KB,
+    # and is not subject to the REST API's 60 requests/hour anonymous limit.
+    # Fall back to listing every ref (~85 KB, one request) if the feed is
+    # unreachable or its shape changes.
+    nightly_tags="$(curl -fsSL --connect-timeout 15 --max-time 60 \
+        "https://github.com/${CBN_BASE_REPO}/tags.atom" 2>/dev/null \
+        | grep -oE 'releases/tag/[0-9]{4}-[0-9]{2}-[0-9]{2}' \
+        | sed 's#.*/##' | sort -u || true)"
+    if [ -z "$nightly_tags" ]; then
+        log_warn "Tag feed returned no nightly tags; falling back to git ls-remote"
+        nightly_tags="$(git ls-remote --tags --refs "https://github.com/${CBN_BASE_REPO}.git" 2>/dev/null \
+            | sed 's#.*refs/tags/##' | grep -E '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' | sort || true)"
+    fi
     TAG="$(printf '%s\n' "$nightly_tags" | tail -n1)"
     if [ -z "$TAG" ]; then
         log_error "Failed to resolve the latest nightly tag"
