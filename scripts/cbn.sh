@@ -42,6 +42,8 @@ Environment:
   CBN_JOBS        Native build parallelism, written to local.properties j
   CBN_GRADLE_XMX  Gradle JVM heap cap (default: 1024m)
   CBN_NICE        nice level for Gradle/native processes (default: 19, 0 disables)
+  CBN_OPT_LEVEL   Native optimization level (default: O1; Os matches upstream
+                  -Os, O0 minimizes compile/link memory)
   CBN_LANG        UI language: en/zh_CN (default: auto-detect)
   CBN_SHADERCROSS Real shadercross executable to use instead of the glslang shim
   GITHUB_TOKEN    Optional GitHub Personal Access Token
