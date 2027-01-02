@@ -12,6 +12,7 @@ while [ $# -gt 0 ]; do
     case "$1" in
         --yes|-y) YES_MODE=true; shift ;;
         --ndk) shift; if [ $# -gt 0 ]; then shift; fi ;;
+        --jobs|-j) shift; if [ $# -gt 0 ]; then CBN_JOBS="$1"; shift; fi ;;
         *) [ -z "$TAG" ] && TAG="$1"; shift ;;
     esac
 done
@@ -215,8 +216,24 @@ if [ ! -f "$ANDROID_NDK_HOME/ndk-build" ]; then
     log_warn "Run './cbn.sh setup' first, otherwise Gradle will try to download it"
 fi
 log_info "Using NDK %s (%s)" "$CBN_NDK" "$NDK_VERSION"
+
+# Parallelism for the native build. Cataclysm-BN's build.gradle.kts reads `j`
+# from local.properties first, so this value overrides both its
+# gradle.properties default and -Pj. Unless CBN_JOBS/--jobs is given, scale
+# with currently available RAM instead of CPU count: one job per 2 GiB, at
+# most 4 (and at most nproc), minimum 1. Phones usually cannot afford one
+# clang per core.
+if [ -z "${CBN_JOBS:-}" ]; then
+    CBN_JOBS=$(default_build_jobs)
+fi
+case "$CBN_JOBS" in
+    ''|*[!0-9]*) log_error "Invalid jobs value: %s (expected a positive integer)" "$CBN_JOBS"; exit 1 ;;
+esac
+[ "$CBN_JOBS" -lt 1 ] && CBN_JOBS=1
+log_info "Native build parallelism: %s job(s) (override with CBN_JOBS=... or --jobs N)" "$CBN_JOBS"
+
 cat > local.properties <<EOF
-j=$(nproc)
+j=$CBN_JOBS
 sdk.dir=$ANDROID_HOME
 override_ndkVersion=$NDK_VERSION
 override_compileSdkVersion=$(find_platform_version)

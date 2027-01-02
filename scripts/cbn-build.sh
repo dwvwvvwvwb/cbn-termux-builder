@@ -397,12 +397,12 @@ build_android_core() {
 
     if [ "$DO_CLEAN_ONLY" = true ]; then
         log_info "Performing clean only..."
-        (cd "$WORK_DIR/android" && ./gradlew clean -Pversion_header_path="$WORK_DIR/src/version.h")
+        (cd "$WORK_DIR/android" && ./gradlew --no-daemon clean -Pversion_header_path="$WORK_DIR/src/version.h")
         exit 0
     fi
     if [ "$DO_CLEAN" = true ]; then
         log_info "Cleaning..."
-        (cd "$WORK_DIR/android" && ./gradlew clean -Pversion_header_path="$WORK_DIR/src/version.h")
+        (cd "$WORK_DIR/android" && ./gradlew --no-daemon clean -Pversion_header_path="$WORK_DIR/src/version.h")
     fi
 
     generate_translations "$WORK_DIR"
@@ -455,13 +455,14 @@ build_android_core() {
     fi
 
     # Cataclysm-BN's Android build uses the Kotlin DSL (app/build.gradle.kts).
-    # Two upstream defaults assume a normal Linux host and need a temporary
-    # patch on Termux:
+    # Upstream assumes a desktop host; these need a temporary patch on Termux:
     #   1. AGP 7.4.2 defaults to build-tools 30.0.3, whose aapt2 rejects the
     #      --source-path flag AGP passes; pin buildToolsVersion to the newest
     #      build-tools whose aapt2 supports it (find_build_tools_version).
     #   2. The SQLite download task writes to hardcoded /tmp, which does not
     #      exist on Android; point it at $TMPDIR instead.
+    #   3. RelWithDebInfo + the NDK's unconditional -g make clang/lld carry
+    #      full debug info; add -g0 and cap link threads for phone memory.
     # A copy of the original is kept as .cbnbak and restored on exit.
     local gradle_file="$GRADLE_ORIG"
     local gradle_bak="$GRADLE_BAK"
@@ -483,6 +484,21 @@ build_android_core() {
     if ! grep -q "buildToolsVersion = \"$build_tools_version\"" "$gradle_file"; then
         log_error "Failed to inject buildToolsVersion into %s" "$gradle_file"
         return 1
+    fi
+
+    # Phone memory limits. AGP configures CMake as RelWithDebInfo and the NDK
+    # toolchain adds -g to every compile, so clang emits full DWARF info and
+    # lld carries it through the link; on a phone that dominates memory (the
+    # release APK is stripped anyway). A trailing -g0 overrides that -g.
+    # lld also defaults to one thread per CPU core -> pin it to 1, and keep
+    # link jobs serial regardless of the compile job count.
+    local cmake_memory_args
+    cmake_memory_args='"-DCMAKE_C_FLAGS_RELWITHDEBINFO=-O2 -g0 -DNDEBUG", "-DCMAKE_CXX_FLAGS_RELWITHDEBINFO=-O2 -g0 -DNDEBUG", "-DCMAKE_JOB_POOLS=link=1", "-DCMAKE_JOB_POOL_LINK=link", "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,--threads=1"'
+    if grep -q 'arguments(\*cmakeArguments.toTypedArray())' "$gradle_file"; then
+        sed -i "/arguments(\*cmakeArguments.toTypedArray())/i\\                cmakeArguments += listOf($cmake_memory_args)" "$gradle_file"
+        log_info "Injected low-memory CMake flags (-g0, single-threaded link)"
+    else
+        log_warn "Could not find cmakeArguments in %s; skipping low-memory CMake flags" "$gradle_file"
     fi
 
     local tmp_dir="${TMPDIR:-}"
@@ -549,7 +565,18 @@ EOF
         export UPSTREAM_BUILD_NUMBER="${CBN_BUILD_NUMBER:-2037}"
     fi
 
-    ./gradlew "${gradle_args[@]}" 2>&1 | tee "$build_log"
+    ./gradlew --stop >/dev/null 2>&1 || true
+    gradle_args+=(
+        "--no-daemon"
+        "--max-workers=1"
+        "-Dorg.gradle.jvmargs=-Xmx${CBN_GRADLE_XMX:-1024m} -XX:MaxMetaspaceSize=512m"
+    )
+
+    local gradle_cmd=(./gradlew)
+    if [ "${CBN_NICE:-19}" != "0" ] && command -v nice >/dev/null 2>&1; then
+        gradle_cmd=(nice -n "${CBN_NICE:-19}" ./gradlew)
+    fi
+    "${gradle_cmd[@]}" "${gradle_args[@]}" 2>&1 | tee "$build_log"
 
     local gradle_exit=${PIPESTATUS[0]}
     if [ "$INTERRUPTED" = true ]; then

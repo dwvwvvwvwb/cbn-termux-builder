@@ -23,6 +23,8 @@ Options:
                              same aarch64 musl static build;
                              r29 is clang 21 from a mirror; r30 is the current
                              lzhiyong build (clang 21, Android-only).
+  --jobs N                   Native build parallelism for config/all (default:
+                             from available RAM, capped at 4).
 
 Tags:
   latest                     Latest stable release (vX.Y.Z), default.
@@ -37,6 +39,9 @@ Environment:
   CBN_NDK_TARBALL  Local NDK archive to use instead of downloading
   CBN_NDK_URL     Mirror URL for the NDK archive
   CBN_NDK_SHA256  Checksum for that archive (empty = skip verification)
+  CBN_JOBS        Native build parallelism, written to local.properties j
+  CBN_GRADLE_XMX  Gradle JVM heap cap (default: 1024m)
+  CBN_NICE        nice level for Gradle/native processes (default: 19, 0 disables)
   CBN_LANG        UI language: en/zh_CN (default: auto-detect)
   CBN_SHADERCROSS Real shadercross executable to use instead of the glslang shim
   GITHUB_TOKEN    Optional GitHub Personal Access Token

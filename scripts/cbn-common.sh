@@ -558,6 +558,27 @@ find_build_tools_version() {
     return 1
 }
 
+# Default for CBN's native build parallelism. Unlike a desktop we cannot
+# assume lots of memory per core: start from one job per 2 GiB of MemAvailable,
+# cap at 4 and at nproc, minimum 1; fall back to 1 when MemAvailable is
+# unreadable. Override with CBN_JOBS or --jobs.
+default_build_jobs() {
+    local n
+    n=$(nproc 2>/dev/null || echo 1)
+    case "$n" in ''|*[!0-9]*) n=1 ;; esac
+    local avail_kb
+    avail_kb=$(awk '/^MemAvailable:/ {print $2; exit}' /proc/meminfo 2>/dev/null || true)
+    case "$avail_kb" in
+        ''|*[!0-9]*) printf '1\n'; return 0 ;;
+    esac
+    local by_mem=$((avail_kb / 1024 / 2048))
+    [ "$by_mem" -lt 1 ] && by_mem=1
+    [ "$by_mem" -lt "$n" ] && n="$by_mem"
+    [ "$n" -gt 4 ] && n=4
+    [ "$n" -lt 1 ] && n=1
+    printf '%s\n' "$n"
+}
+
 # Prefer platform 33, which is what upstream CBN's android/gradle.properties
 # pins. If only other platforms are installed (e.g. an older SDK with 35/36),
 # pick the lowest >= 33 and fall back to the highest available one.

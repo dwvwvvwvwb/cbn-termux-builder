@@ -333,7 +333,7 @@ Cataclysm-BN 的 GitHub Actions 工作流固定使用一套桌面工具链，Ter
 
    通过 `override_ndkVersion` 让 Gradle 找到 NDK（不用已废弃的 `ndk.dir`）；并创建 SDK `cmake/3.22.1` 下的 cmake/ninja 软链接（AGP 默认查找路径；CBN 的 JNI CMakeLists 要求 >= 3.22）。
 3. **配置（config）** – 先探测 `git ls-remote git@github.com:cataclysmbn/Cataclysm-BN.git`，可用则通过 SSH 浅克隆，否则 HTTPS；检出解析后的标签（`experimental` 则检出 `main`）。需要时从 `pass` 读取 `GITHUB_TOKEN`。写入 `android/local.properties`：`sdk.dir`、`override_ndkVersion`、`override_compileSdkVersion`、`j`。解析后的标签记录在 `~/.config/cbn-termux-builder/last_tag`，供构建和修补步骤使用。
-4. **构建（build）** – 自行把 `lang/po/*.po` 编译为 `lang/mo`。临时修改 `android/app/build.gradle.kts`（Kotlin DSL）：把 `buildToolsVersion` 固定为已安装且 aapt2 支持 `--source-path` 的最新 build-tools（37.0.0），并把 CBN 硬编码的 `/tmp/sqlite-amalgamation-*.zip` 下载路径改到 `$TMPDIR`（Android 没有 `/tmp`）。选择着色器编译器（`CBN_SHADERCROSS`、PATH 中真正的 `shadercross`，或 `scripts/cbn-shadercross.sh`——把 `shadercross ... -s hlsl -d spirv -t <stage> -o <out>` 转成 `glslangValidator -D -V --target-env vulkan1.0 -e main`）。执行 `./gradlew assembleStableRelease` 或 `assembleExperimentalRelease`，附带 `-Pandroid.aapt2FromMavenOverride`（SDK 里 aarch64 的 37.0.0 `aapt2`）、`-Pabi_arm_32=false -Pabi_arm_64=true`、`-Plocalize=false`、`-Pshadercross`、`-Pversion_header_path`，稳定版/每夜版额外传 `-Poverride_version=<tag>`。成功后定位 >1MB 的 APK，恢复临时修改的文件并发送通知。
+4. **构建（build）** – 自行把 `lang/po/*.po` 编译为 `lang/mo`。临时修改 `android/app/build.gradle.kts`（Kotlin DSL）：把 `buildToolsVersion` 固定为已安装且 aapt2 支持 `--source-path` 的最新 build-tools（37.0.0），把 CBN 硬编码的 `/tmp/sqlite-amalgamation-*.zip` 下载路径改到 `$TMPDIR`（Android 没有 `/tmp`），并注入低内存 CMake 参数（`-O2 -g0 -DNDEBUG` 去掉 AGP 的 RelWithDebInfo 与 NDK 无条件追加的 `-g` 所产生的 DWARF 调试信息；`-DCMAKE_JOB_POOLS=link=1` / `-DCMAKE_JOB_POOL_LINK=link`；以及给 lld 的 `-Wl,--threads=1`）。选择着色器编译器（`CBN_SHADERCROSS`、PATH 中真正的 `shadercross`，或 `scripts/cbn-shadercross.sh`——把 `shadercross ... -s hlsl -d spirv -t <stage> -o <out>` 转成 `glslangValidator -D -V --target-env vulkan1.0 -e main`）。执行 `./gradlew --no-daemon --max-workers=1 -Dorg.gradle.jvmargs=-Xmx1024m -XX:MaxMetaspaceSize=512m`（前面加 `nice -n 19`；可用 `CBN_GRADLE_XMX` 与 `CBN_NICE=0` 调整）`assembleStableRelease` 或 `assembleExperimentalRelease`，附带 `-Pandroid.aapt2FromMavenOverride`（SDK 里 aarch64 的 37.0.0 `aapt2`）、`-Pabi_arm_32=false -Pabi_arm_64=true`、`-Plocalize=false`、`-Pshadercross`、`-Pversion_header_path`，稳定版/每夜版额外传 `-Poverride_version=<tag>`。写入 `local.properties` 的原生 `j` 来自 `CBN_JOBS`/`--jobs`，默认按可用内存每 2 GiB 一个并行（最多 4 个）。成功后定位 >1MB 的 APK，恢复临时修改的文件并发送通知。
 
 ## 故障排查
 
@@ -393,6 +393,10 @@ CBN_NDK_TARBALL=~/my-ndk.tar.xz CBN_NDK_SHA256= ./cbn.sh setup --ndk r29
 **Java 版本不对**
 
 脚本会自动把 `JAVA_HOME` 指向 OpenJDK 17。若系统存在多个 Java，请确保 `java -version` 显示 OpenJDK 17。CBN 使用的 Gradle 7.5 支持 JDK 17。
+
+**即使 `j=1` 仍然 OOM 或把手机拖到卡死**
+
+`j` 只限制并行编译的任务数，真正的内存峰值来自单个 clang 进程和最后的 lld 链接：AGP 以 RelWithDebInfo 配置 CMake，NDK 又给每次编译无条件加 `-g`，而 lld 默认按 CPU 核数开线程，仅链接阶段就可能占用数 GB。构建器现在会注入 `-g0`（排在 NDK 的 `-g` 之后）、串行链接任务池和 `-Wl,--threads=1`，并让 Gradle 以 `--no-daemon --max-workers=1` 加较小堆运行。想把占用压到最低可设 `CBN_JOBS=1`、`CBN_GRADLE_XMX=768m`；`CBN_NICE` 默认 19，设 `CBN_NICE=0` 可关闭 nice 包装。构建前可用 `cd ~/Cataclysm-BN/android && ./gradlew --stop` 停掉遗留的 daemon。如果仍然卡死，说明手机可用内存低于链接阶段的硬性峰值，需要换内存更大的设备构建。
 
 **磁盘空间不足**
 
